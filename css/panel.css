@@ -179,6 +179,17 @@ summary {
     margin: 0;
     white-space: nowrap;
 }
+/* v3.5: 统一高度 / 统一宽度 —— 紧跟在 .num-row 后面，上边距收掉（.num-row 自带 10px 下边距） */
+.check-inline-uni {
+    margin: 0 0 10px;
+}
+/* v3.5: 参考线说明。比正文小一号、更灰，跟前面的操作说明区分开 */
+.hint-line {
+    font-size: 11px;
+    color: #8a8a8a;
+    line-height: 1.6;
+    margin: -6px 0 12px;
+}
 .panel-action {
     margin-top: 10px;
     border: 1px solid #4a4a4a;   /* v2.4: 原 #5a5a5a */

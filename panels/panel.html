@@ -3,18 +3,21 @@
 <head>
     <meta charset="utf-8">
     <title>物流码</title>
-    <link rel="stylesheet" href="../css/panel.css?v=3.4">
+    <link rel="stylesheet" href="../css/panel.css?v=4.0">
 </head>
 <body>
     <div class="wrap">
         <!-- v2.9: 两个面板(条码生成 / 整理图片-ZW)合并为一个面板, 顶部页签切换(用户拍板方案: 基准·顶部页签)。
              两个 jsx 与 js/runner.js 一行未动语义, 只是把两条 <Extension> 并成一条(见 CSXS/manifest.xml)。
              ⚠ 两个页签各有**自己的** #status 元素 —— runner 的 setStatus 默认按 id="status" 取全局唯一那个,
-               这里必须靠 statusId 选项区分(见 js/runner.js 的 setStatus 第三参), 否则两个页签会写到同一个节点上。 -->
+               这里必须靠 statusId 选项区分(见 js/runner.js 的 setStatus 第三参), 否则两个页签会写到同一个节点上。
+             v3.9 (2026-11-10): 第三个页签「测量标注」及其全部依赖已整体移除 —— 雪糕已装回原版独立插件,
+               本面板回到「条码生成 / 整理图片」两页签。沿用 v3.6 引入的表驱动 switchTab(零重渲染),
+               v3.5 的统一高度/宽度与参考线逻辑、v3.7 的行聚类排序一字未动。 -->
         <div class="tabbar">
             <button class="tab is-on" id="tabBarcode" onclick="switchTab('barcode')">条码生成</button>
             <button class="tab" id="tabOrganize" onclick="switchTab('organize')">整理图片</button>
-            <span class="ver">v3.4</span>
+            <span class="ver">v4.0</span>
         </div>
 
         <section class="pane" id="paneBarcode">
@@ -41,13 +44,21 @@ BJ1023213B</textarea>
                 <input id="gap" type="number" min="0" max="50" step="0.5" value="5">
                 <span class="unit">mm</span>
             </div>
-            <p>统一选中图片高度后，按上面的每行数量与间距等距排列（等比缩放不变形）。</p>
+            <!-- v3.5: 统一高度 / 统一宽度。等比缩放下不可能既同高又同宽 ⇒ 两者互斥，
+                 由下面的 bindUni() 保证"勾一个取消另一个、且不允许两个都空"。 -->
+            <div class="check-inline check-inline-uni">
+                <label class="check-row"><input id="uniH" type="checkbox" checked><span>统一高度</span></label>
+                <label class="check-row"><input id="uniW" type="checkbox"><span>统一宽度</span></label>
+            </div>
+            <p>统一选中图片的高度或宽度后，按上面的每行数量与间距等距排列（等比缩放不变形）。</p>
+            <p class="hint-line">参考线会跟着离它最近的那张图片一起移动；参考线需先解锁（视图 &gt; 参考线 &gt; 锁定参考线）才能被选中。</p>
             <p id="statusOrganize" class="status">就绪。</p>
             <button class="panel-action" id="btnOrganize" onclick="organizeImages()">一键整理图片</button>
         </section>
+
     </div>
-    <script src="../js/CSInterface.js?v=3.4"></script>
-    <script src="../js/runner.js?v=3.4"></script>
+    <script src="../js/CSInterface.js?v=4.0"></script>
+    <script src="../js/runner.js?v=4.0"></script>
     <script>
         // v2.9: 合并面板的内联脚本。两段业务各自套上自己的 statusId —— 两个页签的 #status 不是同一个节点。
         // 默认值 5 与 jsx/organize_images.jsx 里的 DEFAULT_PER_ROW 保持一致(两边都兜底, 面板传空也不会跑飞)。
@@ -59,12 +70,14 @@ BJ1023213B</textarea>
         var GAP_MIN = 0;
         var GAP_MAX = 50;
 
+        // v3.9: 回到两个页签; 沿用 v3.6 的表驱动写法(纯 class 切换、零重渲染)。
         function switchTab(which) {
-            var isBarcode = (which === "barcode");
-            document.getElementById("tabBarcode").className = "tab" + (isBarcode ? " is-on" : "");
-            document.getElementById("tabOrganize").className = "tab" + (isBarcode ? "" : " is-on");
-            document.getElementById("paneBarcode").className = "pane" + (isBarcode ? "" : " pane-off");
-            document.getElementById("paneOrganize").className = "pane" + (isBarcode ? " pane-off" : "");
+            var tabs = { barcode: "tabBarcode", organize: "tabOrganize" };
+            var panes = { barcode: "paneBarcode", organize: "paneOrganize" };
+            Object.keys(tabs).forEach(function (k) {
+                document.getElementById(tabs[k]).className = "tab" + (k === which ? " is-on" : "");
+                document.getElementById(panes[k]).className = "pane" + (k === which ? "" : " pane-off");
+            });
         }
 
         function readMaxPerRow() {
@@ -84,6 +97,32 @@ BJ1023213B</textarea>
             if (g < GAP_MIN) return GAP_DEFAULT;
             if (g > GAP_MAX) return GAP_MAX;
             return g;
+        }
+
+        // v3.5: 统一高度 / 统一宽度互斥。
+        //   等比缩放不可能既同高又同宽，所以做成"单选"语义：勾一个自动取消另一个，
+        //   并且不允许两个都空（用户取消当前那个时立刻勾回去）——
+        //   否则会传下去一个既不是 height 也不是 width 的状态，jsx 只能靠默认值兜，行为不可见。
+        // 用 checkbox 而不是 radio：视觉上与条码页的"文字转曲/保留白底"一致，不用另加样式。
+        function bindUni() {
+            var h = document.getElementById("uniH");
+            var w = document.getElementById("uniW");
+            if (!h || !w) return;
+            h.onchange = function () {
+                if (h.checked) w.checked = false;
+                else h.checked = true;
+            };
+            w.onchange = function () {
+                if (w.checked) h.checked = false;
+                else w.checked = true;
+            };
+        }
+        bindUni();
+
+        // v3.5: 当前统一方向。只有 uniW 勾着才是 width，其余一律 height（与 jsx 侧口径一致）
+        function readMode() {
+            var w = document.getElementById("uniW");
+            return (w && w.checked) ? "width" : "height";
         }
 
         function createBarcodes() {
@@ -111,7 +150,8 @@ BJ1023213B</textarea>
             document.getElementById("gap").value = g;
             runZWFunction("organize_images.jsx", "ZW_organizeImagesRun", {
                 maxPerRow: n,
-                gap: g
+                gap: g,
+                mode: readMode()
             }, {
                 button: document.getElementById("btnOrganize"),
                 statusId: "statusOrganize",

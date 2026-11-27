@@ -1,7 +1,7 @@
 ﻿<?xml version="1.0" encoding="UTF-8"?>
 <ExtensionManifest Version="7.0"
     ExtensionBundleId="wuliuma"
-    ExtensionBundleVersion="3.4.0"
+    ExtensionBundleVersion="4.0.0"
     ExtensionBundleName="wuliuma"
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
 
@@ -9,9 +9,12 @@
          用户拍板把两个面板合并成一个(顶部页签切换) ⇒ 两条并成一条。
          ⚠ 两个旧 Extension Id 随之消失 —— 已存的 Illustrator 工作区里那两个面板会空掉, 需要重新拖一次。
          2026-10-23 (v3.4): BundleId / Extension Id / 菜单名统一改成 wuliuma / wuliuma.combo / 「物流码」。
-         ⚠ CEP 要求 Extension Id 以 BundleId 开头 ⇒ 保留 .combo 后缀, 只换前缀。 -->
+         ⚠ CEP 要求 Extension Id 以 BundleId 开头 ⇒ 保留 .combo 后缀, 只换前缀。
+         2026-11-10 (v3.7): 整理图片改行聚类排序(修手摆图片顺序错乱); 清单结构未变。
+         2026-11-10 (v3.9): 第三页签「测量标注」及 8 份内置 .aip 已整体移除(用户已装回原版独立插件);
+         回到两页签, 仍是同一个 Extension / 同一个 Bundle, 只升 ExtensionBundleVersion。 -->
     <ExtensionList>
-        <Extension Id="wuliuma.combo" Version="3.4.0" />
+        <Extension Id="wuliuma.combo" Version="4.0.0" />
     </ExtensionList>
 
     <ExecutionEnvironment>
