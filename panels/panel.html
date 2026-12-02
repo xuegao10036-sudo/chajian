@@ -3,25 +3,27 @@
 <head>
     <meta charset="utf-8">
     <title>物流码</title>
-    <link rel="stylesheet" href="../css/panel.css?v=4.0">
+    <link rel="stylesheet" href="../css/panel.css?v=5.4">
 </head>
 <body>
     <div class="wrap">
-        <!-- v2.9: 两个面板(条码生成 / 整理图片-ZW)合并为一个面板, 顶部页签切换(用户拍板方案: 基准·顶部页签)。
-             两个 jsx 与 js/runner.js 一行未动语义, 只是把两条 <Extension> 并成一条(见 CSXS/manifest.xml)。
-             ⚠ 两个页签各有**自己的** #status 元素 —— runner 的 setStatus 默认按 id="status" 取全局唯一那个,
-               这里必须靠 statusId 选项区分(见 js/runner.js 的 setStatus 第三参), 否则两个页签会写到同一个节点上。
-             v3.9 (2026-11-10): 第三个页签「测量标注」及其全部依赖已整体移除 —— 雪糕已装回原版独立插件,
-               本面板回到「条码生成 / 整理图片」两页签。沿用 v3.6 引入的表驱动 switchTab(零重渲染),
-               v3.5 的统一高度/宽度与参考线逻辑、v3.7 的行聚类排序一字未动。 -->
-        <div class="tabbar">
-            <button class="tab is-on" id="tabBarcode" onclick="switchTab('barcode')">条码生成</button>
+        <!-- v2.9: 两个面板合并为一个面板, 顶部页签切换。
+             v4.2 (2026-12-02): 第一页签「条码生成」改名「物流码」；新增第二页签「条码」
+               （独立 EAN/UPC/Code 制式，来自 D:\workbuddy\包装\条码\条码.jsx 的明文版），
+               整理图片顺延到第三页签。三个页签各有自己的 #status，必须继续用 statusId 区分。 -->
+        <!-- v4.3 (2026-12-02): 页签从顶部横排改到左侧竖栏；三个 pane 收进 .panes 右栏。 -->
+        <aside class="tabbar">
+            <button class="tab is-on" id="tabBarcode" onclick="switchTab('barcode')">物流码</button>
+            <button class="tab" id="tabEan" onclick="switchTab('ean')">条码</button>
             <button class="tab" id="tabOrganize" onclick="switchTab('organize')">整理图片</button>
-            <span class="ver">v4.0</span>
-        </div>
+            <span class="ver">v5.4</span>
+        </aside>
 
+        <div class="panes">
         <section class="pane" id="paneBarcode">
-            <p id="statusBarcode" class="status">已生成 <span class="status-num">0</span> 个条码。</p>
+            <!-- v4.7: 文字与另两页对齐 —— 补代码框标签, 状态行从输入框上方挪到按钮上方,
+                 初值统一「就绪。」, 按钮改名「生成物流码」以区别于第二页签。 -->
+            <label class="block-label" for="codes">代码（每行一个）</label>
             <textarea id="codes">BJ1023211B
 BJ1023212B
 BJ1023213B</textarea>
@@ -29,20 +31,58 @@ BJ1023213B</textarea>
                 <label class="check-row"><input id="outlineText" type="checkbox" checked><span>文字转曲</span></label>
                 <label class="check-row"><input id="keepBackground" type="checkbox" checked><span>保留条码底部白底</span></label>
             </div>
-            <button class="panel-action" id="btnCreate" onclick="createBarcodes()">生成条码</button>
+            <p id="statusBarcode" class="status">就绪。</p>
+            <button class="panel-action" id="btnCreate" onclick="createBarcodes()">生成物流码</button>
+        </section>
+
+        <section class="pane pane-off" id="paneEan">
+            <label class="block-label" for="eanCodes">代码（每行一个）</label>
+            <textarea id="eanCodes">6976424361598
+6976424361604
+6976424361611</textarea>
+            <!-- v4.3: 「类型」从代码上方挪到「高度」正上方（雪糕 2026-12-02 指定）。 -->
+            <div class="field">
+                <label for="eanType">类型</label>
+                <select id="eanType">
+                    <option>EAN-13 中国标准</option>
+                    <option>EAN-8</option>
+                    <option>UPC-A</option>
+                    <option>Code 128 (Auto)</option>
+                    <option>Code 39</option>
+                    <option>ITF-14 / 交叉25码</option>
+                </select>
+            </div>
+            <div class="field">
+                <label for="eanHeight">高度</label>
+                <div class="input-unit">
+                    <input id="eanHeight" type="number" min="1" max="200" step="0.1" value="18">
+                    <span class="unit">mm</span>
+                </div>
+            </div>
+            <div class="check-inline">
+                <label class="check-row"><input id="eanOutline" type="checkbox" checked><span>文字转曲</span></label>
+            </div>
+            <p id="statusEan" class="status">就绪。</p>
+            <button class="panel-action" id="btnEan" onclick="createEanBarcode()">生成条码</button>
         </section>
 
         <section class="pane pane-off" id="paneOrganize">
-            <div class="num-row">
+            <!-- v4.8: 「每行数量 / 图片间距」从旧的行内布局改成与条码页「高度」完全相同的
+                 .field + .input-unit 结构 —— 标签列宽、输入框宽、单位位置三页一致。 -->
+            <div class="field">
                 <label for="maxPerRow">每行数量</label>
-                <input id="maxPerRow" type="number" min="1" max="20" step="1" value="5">
-                <span class="unit">个</span>
+                <div class="input-unit">
+                    <input id="maxPerRow" type="number" min="1" max="20" step="1" value="5">
+                    <span class="unit">个</span>
+                </div>
             </div>
             <!-- v3.1: 间距原来是 jsx 里写死的 5mm，现在可调。step 0.5 —— 2.5mm 是常见间距 -->
-            <div class="num-row">
+            <div class="field">
                 <label for="gap">图片间距</label>
-                <input id="gap" type="number" min="0" max="50" step="0.5" value="5">
-                <span class="unit">mm</span>
+                <div class="input-unit">
+                    <input id="gap" type="number" min="0" max="50" step="0.5" value="5">
+                    <span class="unit">mm</span>
+                </div>
             </div>
             <!-- v3.5: 统一高度 / 统一宽度。等比缩放下不可能既同高又同宽 ⇒ 两者互斥，
                  由下面的 bindUni() 保证"勾一个取消另一个、且不允许两个都空"。 -->
@@ -55,10 +95,11 @@ BJ1023213B</textarea>
             <p id="statusOrganize" class="status">就绪。</p>
             <button class="panel-action" id="btnOrganize" onclick="organizeImages()">一键整理图片</button>
         </section>
+        </div><!-- /.panes -->
 
     </div>
-    <script src="../js/CSInterface.js?v=4.0"></script>
-    <script src="../js/runner.js?v=4.0"></script>
+    <script src="../js/CSInterface.js?v=5.4"></script>
+    <script src="../js/runner.js?v=5.4"></script>
     <script>
         // v2.9: 合并面板的内联脚本。两段业务各自套上自己的 statusId —— 两个页签的 #status 不是同一个节点。
         // 默认值 5 与 jsx/organize_images.jsx 里的 DEFAULT_PER_ROW 保持一致(两边都兜底, 面板传空也不会跑飞)。
@@ -70,10 +111,10 @@ BJ1023213B</textarea>
         var GAP_MIN = 0;
         var GAP_MAX = 50;
 
-        // v3.9: 回到两个页签; 沿用 v3.6 的表驱动写法(纯 class 切换、零重渲染)。
+        // v4.2: 三个页签（物流码 / 条码 / 整理图片）；沿用表驱动写法（纯 class 切换、零重渲染）。
         function switchTab(which) {
-            var tabs = { barcode: "tabBarcode", organize: "tabOrganize" };
-            var panes = { barcode: "paneBarcode", organize: "paneOrganize" };
+            var tabs = { barcode: "tabBarcode", ean: "tabEan", organize: "tabOrganize" };
+            var panes = { barcode: "paneBarcode", ean: "paneEan", organize: "paneOrganize" };
             Object.keys(tabs).forEach(function (k) {
                 document.getElementById(tabs[k]).className = "tab" + (k === which ? " is-on" : "");
                 document.getElementById(panes[k]).className = "pane" + (k === which ? "" : " pane-off");
@@ -125,6 +166,172 @@ BJ1023213B</textarea>
             return (w && w.checked) ? "width" : "height";
         }
 
+        // ===== v4.2: 第二页签「条码」 =====
+        function trimText(s) {
+            return String(s === undefined || s === null ? "" : s).replace(/^\s+|\s+$/g, "");
+        }
+
+        function isDigitsOnly(s) {
+            return /^\d+$/.test(s);
+        }
+
+        function eanCheckDigit(digits) {
+            var sum = 0;
+            var len = digits.length;
+            for (var i = 0; i < len; i++) {
+                var d = parseInt(digits.charAt(len - 1 - i), 10);
+                sum += (i % 2 === 0) ? d * 3 : d;
+            }
+            return String((10 - (sum % 10)) % 10);
+        }
+
+        function readEanType() {
+            var sel = document.getElementById("eanType");
+            return sel ? sel.selectedIndex : 0;
+        }
+
+        function setEanStatus(text, isError) {
+            var el = document.getElementById("statusEan");
+            if (!el) return;
+            el.textContent = text === undefined || text === null ? "" : String(text);
+            if (isError) el.classList.add("is-error");
+            else el.classList.remove("is-error");
+        }
+
+        // 与 barcode_ean_panel.jsx 的 validateAndNormalizeCode 同口径；只做校验/补位，不生成。
+        function checkEanInput(idx, raw) {
+            var code = trimText(raw);
+            if (code.length === 0) return { ok: false, msg: "请输入条码内容。" };
+
+            if (idx === 0) {
+                if (!isDigitsOnly(code)) return { ok: false, msg: "EAN-13 只能包含数字 (0-9)。" };
+                if (code.length === 12) return { ok: true, code: code + eanCheckDigit(code), fixed: true };
+                if (code.length === 13) {
+                    var exp13 = eanCheckDigit(code.substring(0, 12));
+                    if (code.charAt(12) !== exp13) {
+                        return { ok: false, msg: "EAN-13 校验位错误，第 13 位应为 " + exp13 + "。" };
+                    }
+                    return { ok: true, code: code, fixed: false };
+                }
+                return { ok: false, msg: "EAN-13 长度必须为 12 位（自动补校验位）或 13 位数字。" };
+            }
+
+            if (idx === 1) {
+                if (!isDigitsOnly(code)) return { ok: false, msg: "EAN-8 只能包含数字 (0-9)。" };
+                if (code.length === 7) return { ok: true, code: code + eanCheckDigit(code), fixed: true };
+                if (code.length === 8) {
+                    var exp8 = eanCheckDigit(code.substring(0, 7));
+                    if (code.charAt(7) !== exp8) {
+                        return { ok: false, msg: "EAN-8 校验位错误，第 8 位应为 " + exp8 + "。" };
+                    }
+                    return { ok: true, code: code, fixed: false };
+                }
+                return { ok: false, msg: "EAN-8 长度必须为 7 位或 8 位数字。" };
+            }
+
+            if (idx === 2) {
+                if (!isDigitsOnly(code)) return { ok: false, msg: "UPC-A 只能包含数字 (0-9)。" };
+                if (code.length === 11) return { ok: true, code: code + eanCheckDigit(code), fixed: true };
+                if (code.length === 12) {
+                    var exp12 = eanCheckDigit(code.substring(0, 11));
+                    if (code.charAt(11) !== exp12) {
+                        return { ok: false, msg: "UPC-A 校验位错误，第 12 位应为 " + exp12 + "。" };
+                    }
+                    return { ok: true, code: code, fixed: false };
+                }
+                return { ok: false, msg: "UPC-A 长度必须为 11 位或 12 位数字。" };
+            }
+
+            if (idx === 3) {
+                if (!/^[\x20-\x7E]+$/.test(code)) {
+                    return { ok: false, msg: "Code 128 仅支持半角 ASCII 可见字符（32-126）。" };
+                }
+                return { ok: true, code: code, fixed: false };
+            }
+
+            if (idx === 4) {
+                var upper = code.toUpperCase();
+                var valid39 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ-. $/+%";
+                for (var i39 = 0; i39 < upper.length; i39++) {
+                    var c39 = upper.charAt(i39);
+                    if (c39 === "*" || valid39.indexOf(c39) < 0) {
+                        return { ok: false, msg: "Code 39 不支持字符 '" + c39 + "'。" };
+                    }
+                }
+                return { ok: true, code: upper, fixed: upper !== code };
+            }
+
+            if (idx === 5) {
+                if (!isDigitsOnly(code)) return { ok: false, msg: "ITF-14 / 交叉25码只能包含数字 (0-9)。" };
+                if (code.length === 13) return { ok: true, code: code + eanCheckDigit(code), fixed: true };
+                if (code.length % 2 !== 0) {
+                    return { ok: false, msg: "交叉25码必须为偶数位数字（ITF-14 可输入 13 位自动补校验位或 14 位）。" };
+                }
+                return { ok: true, code: code, fixed: false };
+            }
+
+            return { ok: false, msg: "未知的条码类型。" };
+        }
+
+        function validateEanLines(idx, raw) {
+            var lines = String(raw === undefined || raw === null ? "" : raw).split(/[\r\n]+/);
+            var out = [];
+            var bad = [];
+            for (var i = 0; i < lines.length; i++) {
+                var code = trimText(lines[i]);
+                if (code.length === 0) continue;
+                var one = checkEanInput(idx, code);
+                if (!one.ok) {
+                    var shown = code.length > 18 ? code.substring(0, 18) + "…" : code;
+                    bad.push("第 " + (i + 1) + " 行「" + shown + "」：" + one.msg);
+                } else {
+                    out.push(one.code);
+                }
+            }
+            if (bad.length > 0) {
+                var msg = "代码不对：\n" + bad.slice(0, 3).join("\n");
+                if (bad.length > 3) msg += "\n等 " + bad.length + " 行有问题。";
+                return { ok: false, msg: msg };
+            }
+            if (out.length === 0) {
+                return { ok: false, msg: "没有检测到有效代码，请每行输入一个条码。" };
+            }
+            return { ok: true, codes: out };
+        }
+
+        function createEanBarcode() {
+            var box = document.getElementById("eanCodes");
+            var idx = readEanType();
+            var res = validateEanLines(idx, box ? box.value : "");
+            if (!res.ok) {
+                alert(res.msg);
+                setEanStatus(res.msg, true);
+                return;
+            }
+            if (box) box.value = res.codes.join("\n");
+
+            var hRaw = parseFloat(document.getElementById("eanHeight").value);
+            if (isNaN(hRaw) || hRaw <= 0) {
+                setEanStatus("高度必须大于 0mm。", true);
+                return;
+            }
+
+            runZWFunction("barcode_ean_panel.jsx", "ZW_barcodeEanRun", {
+                typeIndex: idx,
+                codes: res.codes.join("\n"),
+                heightMm: hRaw,
+                outlineText: document.getElementById("eanOutline").checked
+            }, {
+                button: document.getElementById("btnEan"),
+                statusId: "statusEan",
+                runningText: "正在生成条码...",
+                doneText: "条码生成完成。",
+                // v5.3: 与物流码一致，第二次起追加「累计生成 X 个条码」。
+                // 计数按 statusId 分开（见 runner.js），不会和物流码混算。
+                accumulate: true
+            });
+        }
+
         function createBarcodes() {
             // 2026-09-11: 把按钮交给 runner 托管——运行期间按钮禁用,防连点重复生成
             runZWFunction("barcode_generator_panel.jsx", "ZW_barcodeGeneratorRun", {
@@ -134,8 +341,9 @@ BJ1023213B</textarea>
             }, {
                 button: document.getElementById("btnCreate"),
                 statusId: "statusBarcode",
-                runningText: "正在生成条码...",
-                doneText: "条码生成完成。",
+                // v5.2: 按钮已叫「生成物流码」, 运行/完成文案同步, 不再说成「条码」
+                runningText: "正在生成物流码...",
+                doneText: "物流码生成完成。",
                 // v2.0: 本次会话连续生成时, 第二次起在结果后追加"累计生成 X 个条码"(见 js/runner.js)
                 accumulate: true
             });

@@ -26,66 +26,77 @@ html, body {
 }
 .wrap {
     box-sizing: border-box;
-    padding: 16px;
+    /* v4.3: 页签从顶部横排挪到左侧竖栏 ⇒ wrap 改成左右两栏。
+       v4.4: 外边距全收掉, 内边距移到 .panes —— 浅色栏和右侧黑底直接相接, 中间不留缝。 */
+    display: flex;
+    gap: 0;
+    padding: 0;
+    min-height: 100vh;
 }
-/* ===== v2.9: 合并面板的顶部页签 + 两个页签容器 =====
+/* ===== v2.9: 合并面板的页签 + 页签容器
+   v4.3: 页签行改左侧竖栏。
+   v4.4 (雪糕 2026-12-02): 左侧栏改浅灰底、选中项改黑底白字, 且去掉右分隔线,
+         让选中项的黑与右侧内容区的黑连成一片(不再是"选中线"方案)。
+   v4.5 (雪糕 2026-12-02): 浅灰侧栏太显眼 ⇒ 弱化: 未选中改深灰底 + 浅灰字,
+         选中仍是黑底白字, 与右栏相连不变。
+   v4.6 (雪糕 2026-12-02): 深灰底再暗一点, #2a2a2a → #1f1f21(与输入框底色同档)。
    页签用 <button> —— 通用 button 规则(橙色 width:100%)在这里必须逐条覆盖, 见 .tab 内的注释。 */
 .tabbar {
+    flex: 0 0 68px;               /* 竖栏固定宽, 主内容区由 .panes 吃掉剩余空间 */
     display: flex;
-    align-items: center;
-    gap: 2px;
-    border-bottom: 1px solid #3a3a3a;
-    margin: 0 0 14px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    border: 0;                    /* v4.4: 右分隔线撤掉, 与右侧连一起 */
+    margin: 0;
+    padding: 10px 0;              /* v4.4: 底色铺满整条, 上下留白 */
+    background: #1f1f21;          /* v4.6: 再暗一点, #2a2a2a → #1f1f21(与输入框同档) */
 }
 .tab {
     width: auto;                  /* 覆盖通用 button 的 width: 100% */
-    padding: 7px 14px 8px;
-    margin: 0 0 -1px;             /* 压住 .tabbar 的下边框, 让选中下划线与分隔线重合 */
+    padding: 10px 4px;
+    margin: 0;                    /* v4.4: 不再压分隔线 */
     border: 0;
-    border-bottom: 2px solid transparent;
     border-radius: 0;             /* 覆盖通用 button 的 6px 倒角 */
     background: transparent;      /* 覆盖通用 button 的橙 #f05a28 */
-    color: #9a9a9a;
-    font-size: 13px;
-    font-weight: 600;
+    color: #9a9a9a;               /* v4.5: 深灰底上用浅灰字, 未选中项 */
+    font-size: 12px;              /* v4.3: 竖栏窄, 页签字从 13px 收到 12px(内容区反而 +2px) */
+    font-weight: 400;             /* v4.9: 原 600 加粗 → 常规字重(雪糕要求) */
+    text-align: center;
 }
 .tab:hover {                      /* 特异性(0,2,0) > 通用 button:hover(0,1,1), 能压住 */
-    background: transparent;
+    background: #3a3a3a;
     color: #e6e6e6;
 }
-.tab.is-on {
+.tab.is-on {                      /* v4.4: 黑底白字, 右缘无边框 ⇒ 与右侧黑底无缝相接 */
+    background: #000;
     color: #e6e6e6;
-    border-bottom-color: #e6e6e6;
 }
-/* v2.9: 版本号原挂 h1 .ver(见下方规则); 合并后标题行被页签行取代, 版本号移到页签行右端 */
+.tab.is-on:hover {
+    background: #000;
+    color: #e6e6e6;
+}
+/* v2.9: 版本号原挂 h1 .ver; 合并后挂页签行; v4.3 竖栏后钉在栏底 */
 .tabbar .ver {
-    margin-left: auto;
+    margin: auto 0 0;
+    padding-right: 0;
+    text-align: center;
     font-size: 12px;
-    color: #888;
+    color: #7a7a7a;               /* v4.5: 深灰底上的版本号, 比页签再暗一档 */
     font-weight: normal;
+}
+/* v4.3: 右侧主内容区。min-width:0 防止输入框固有宽度撑破两栏布局
+   v4.4: 内边距从 .wrap 挪到这里(侧栏底色要贴边, 内容区仍留 14px 呼吸) */
+.panes {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 14px 14px 14px 16px;
 }
 .pane-off {
     display: none;
 }
-/* v2.9: 整理图片的"每行数量" —— 数字框收紧成固定宽(通用规则是 width:100%, 会占满整行) */
-.num-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: 0 0 10px;
-}
-.num-row label {
-    color: #c8c8c8;              /* v2.4: 与 .check-row 同色 */
-    font-size: 12px;
-}
-.num-row input[type="number"] {
-    width: 68px;
-    flex: 0 0 auto;
-}
-.num-row .unit {
-    color: #9a9a9a;
-    font-size: 12px;
-}
+/* v4.8: 旧 .num-row 已撤 —— 整理页的「每行数量 / 图片间距」改用与条码页
+   完全相同的 .field + .input-unit 结构(标签列 76px + 自适应输入框 + 单位)。 */
 h1 {
     font-size: 17px;
     margin: 0 0 12px;
@@ -104,10 +115,35 @@ p {
 }
 .field {
     display: grid;
-    grid-template-columns: 108px 1fr;
+    /* v5.1: 108px → 76px 全局统一(原 v4.3 只改了条码页, 整理页仍是 108px,
+       导致条码页「高度」输入框 275.75px、整理页 243.75px, 长短不一)。 */
+    grid-template-columns: 76px 1fr;
     align-items: center;
     gap: 8px;
     margin: 0 0 8px;
+}
+/* v4.1: 多行代码框的小标题（与 .field 标签同色同字号） */
+.block-label {
+    display: block;
+    color: #c8c8c8;
+    font-size: 12px;
+    margin: 0 0 6px;
+}
+/* v4.1: 带单位的高度输入（mm） */
+.input-unit {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+.input-unit input {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+.input-unit .unit {
+    color: #9a9a9a;
+    font-size: 12px;
+    white-space: nowrap;
 }
 .field label,
 .check-row {
@@ -123,7 +159,8 @@ textarea {
     min-height: 24px;
     border: 1px solid #4a4a4a;   /* v2.4: 原 #555; v3.0 跟随印前 v11.3 的控件描边档 */
     border-radius: 6px;          /* v2.4: 新增(原无倒角); v3.0 4px → 6px(印前 .th-in 同档) */
-    background: #1f1f21;         /* v2.4 #252526 → v2.8 #1b1b1c → v3.0 #1f1f21 */
+    /* v5.2: 去填充只留描边 —— #1f1f21 → #000(与页面底色同), 空框感由 1px 描边提供 */
+    background: #000;
     color: #e6e6e6;              /* v2.4: 原 #f2f2f2 */
     padding: 3px 6px;
     outline: none;
@@ -179,9 +216,10 @@ summary {
     margin: 0;
     white-space: nowrap;
 }
-/* v3.5: 统一高度 / 统一宽度 —— 紧跟在 .num-row 后面，上边距收掉（.num-row 自带 10px 下边距） */
+/* v3.5: 统一高度 / 统一宽度 —— 紧跟在数字字段后面
+   v5.2: margin 与另两页的 .check-inline 统一为 8px 0(原 0 0 10px) */
 .check-inline-uni {
-    margin: 0 0 10px;
+    margin: 8px 0;
 }
 /* v3.5: 参考线说明。比正文小一号、更灰，跟前面的操作说明区分开 */
 .hint-line {
@@ -243,6 +281,7 @@ button.secondary:hover {
     margin-top: 10px;
     color: #a8a8a8;        /* v2.4: 原 #bdbdbd */
     font-size: 12px;
+    white-space: pre-line; /* v5.4: 让 runner 拼进去的 \n 真的换行(字体单独一行) */
 }
 /* 2026-09-11 (v1.8): "已生成 N 个条码"里的数字——默认跟随正文色, N>0 时由 runner.js 追加 .is-hit 变黄。
    (v1.7 加的"状态行为空时不占位"那条规则已随初值恢复而移除) */
@@ -284,11 +323,77 @@ button:disabled {
 ::-webkit-scrollbar-corner {
     background: #000;
 }
-/* v3.0: textarea 内部滚动条 —— 轨道与滑块描边都跟随输入框底色 #1f1f21 */
+/* v3.0: textarea 内部滚动条 —— 轨道与滑块描边都跟随输入框底色
+   v5.2: 输入框底改 #000, 这里同步, 否则黑框里会露出一条深灰轨道 */
 textarea::-webkit-scrollbar-track,
 textarea::-webkit-scrollbar-corner {
-    background: #1f1f21;
+    background: #000;
 }
 textarea::-webkit-scrollbar-thumb {
-    border-color: #1f1f21;
+    border-color: #000;
+}
+
+/* ===== v4.3 (2026-12-02): 物流码 / 条码两页正文 +2px =====
+   雪糕要求「物流码条码这里面的字号大2号」。起初只作用于这两个 pane,
+   整理图片页保持 12px —— v4.8 已按方案 C 把整理页也统一到 14px(见文件末尾)。
+   用 #id 选择器追加Override, 不改原有 class 断言依赖的结构。 */
+#paneBarcode textarea,
+#paneEan textarea,
+#paneBarcode .status,
+#paneEan .status,
+#paneBarcode .field label,
+#paneEan .field label,
+/* v5.0: 物流码页的「代码（每行一个）」标签原漏了这条覆盖, 只有 12px;
+   与条码页同标签对齐到 14px。 */
+#paneBarcode .block-label,
+#paneEan .block-label,
+#paneEan input[type="number"],
+#paneEan select,
+#paneEan .input-unit .unit,
+#paneBarcode .check-row,
+#paneEan .check-row {
+    font-size: 14px;
+}
+/* v4.3 曾只把条码页标签列压到 76px; v5.1 已把 76px 提为全局 .field 规则,
+   这条特例撤销 —— 三页数字字段现在同列宽、同输入框宽度。 */
+/* 主按钮原 13px, 同样 +2px */
+#paneBarcode .panel-action,
+#paneEan .panel-action {
+    font-size: 15px;
+}
+
+/* ===== v4.8 (2026-12-02): 方案 B+C =====
+   C: 整理页正文 12→14px、按钮 13→15px, 三页字号一致。
+      .hint-line 是辅助文字, 保留比正文小一档(11→12px), 层次不乱。
+   B: 两个条码页曾补 .code-hint 规则说明 —— v5.0 按雪糕要求已整条删除。 */
+#paneOrganize .field label,
+#paneOrganize .input-unit .unit,
+#paneOrganize .check-row,
+#paneOrganize p:not(.hint-line),
+#paneOrganize .status,
+#paneOrganize input[type="number"] {
+    font-size: 14px;
+}
+#paneOrganize .panel-action {
+    font-size: 15px;
+}
+#paneOrganize .hint-line {
+    font-size: 12px;
+}
+/* v4.8 自检发现: 数字框自带的上下箭头把「个」挤出可视区(截图只剩半个字)。
+   三页统一隐藏 spinner —— 键盘上下键仍可调值, 输入功能不受影响。 */
+input[type="number"] {
+    -moz-appearance: textfield;
+}
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+/* 单位固定占 32px: 不挤压, 且「个」(1 字) 与「mm」(2 字符) 占同样空间,
+   否则同行输入框会差 12px 长短(v5.0 量得 256 vs 243.75)。
+   v5.2: 居中对齐 —— 「个」靠左时右侧留白比「mm」明显。 */
+.input-unit .unit {
+    flex: 0 0 32px;
+    text-align: center;
 }

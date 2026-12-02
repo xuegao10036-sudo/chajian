@@ -3,7 +3,7 @@ setlocal
 rem ============================================================
 rem  Illustrator panels ZW  --  one-click install (Windows)
 rem  Bundle: wuliuma
-rem  Panel : "barcode + organize images" (one panel, two tabs)
+rem  Panel : "logistics code + barcode + organize images" (one panel, three tabs)
 rem  Kept ASCII-only on purpose: Chinese text inside a .bat breaks
 rem  on machines whose console codepage is not 936.
 rem ============================================================
@@ -41,10 +41,11 @@ if not exist "%DEST%\css\panel.css"                     set "FAIL=1"
 if not exist "%DEST%\js\CSInterface.js"                 set "FAIL=1"
 if not exist "%DEST%\js\runner.js"                      set "FAIL=1"
 if not exist "%DEST%\jsx\barcode_generator_panel.jsx"   set "FAIL=1"
+if not exist "%DEST%\jsx\barcode_ean_panel.jsx"         set "FAIL=1"
 if not exist "%DEST%\jsx\organize_images.jsx"           set "FAIL=1"
 if not exist "%DEST%\panels\panel.html"                 set "FAIL=1"
 if defined FAIL echo       FAILED - see TROUBLESHOOTING below.
-if not defined FAIL echo       OK - 7 files copied.
+if not defined FAIL echo       OK - 8 files copied.
 
 echo.
 echo [2/3] Enable CEP debug mode (required for unsigned extensions)

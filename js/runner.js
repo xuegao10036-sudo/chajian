@@ -57,18 +57,39 @@
     }
 
     // 2026-09-11 (v2.0): 连续生成时累计——第二次起在结果后面追加"累计生成 X 个条码"。
-    // 只有条码面板传 accumulate:true; 计数只认"确实生成出条码"的那一次(失败/0 个不计次也不累加),
+    // 传 accumulate:true 的页签才计; 只认"确实生成出条码"的那一次(失败/0 个不计次也不累加),
     // 面板重载即清零(变量活在页面里)。
     // (v2.3: 数量改从结果协议取, 不再解析文案)
-    var genTotal = 0, genRuns = 0;
+    // v5.3 (2026-12-02): 计数按页签分开 —— 物流码和条码都用 accumulate:true 后，
+    // 原来共用 genTotal 会让「物流码 3 个 + 条码 2 个」显示成累计 5 个。现在按
+    // options.accumulateKey || options.statusId 分组，各自累计。
+    // v5.4 (2026-12-02) 雪糕指定状态行版式:
+    //   第一行「已生成 3 个条码。 累计生成 6 个条码。」
+    //   第二行「字体 FZHTJW--GB1-0。」
+    // 做法: jsx 回传的文案里「字体 …」是尾巴, 把它切出来单独成行;
+    // 累计数插在第一行尾部(字体之前)。渲染靠 .status 的 white-space: pre-line。
+    var TAIL_SEP = " 字体 ";
+    function splitFontTail(text) {
+        var at = String(text).indexOf(TAIL_SEP);
+        if (at < 0) return { head: String(text), tail: "" };
+        return { head: String(text).substring(0, at), tail: String(text).substring(at + 1) };
+    }
+
+    var genTotals = {}, genRuns = {};
     function withTotal(parsed, options) {
         if (!options || !options.accumulate) return parsed.text;
         var n = parsed.count;
         if (typeof n !== "number" || !(n > 0)) return parsed.text;
-        genTotal += n;
-        genRuns += 1;
-        if (genRuns === 1) return parsed.text;
-        return parsed.text + "累计生成 " + genTotal + " 个条码。";
+        var key = options.accumulateKey || options.statusId || "default";
+        genTotals[key] = (genTotals[key] || 0) + n;
+        genRuns[key] = (genRuns[key] || 0) + 1;
+
+        var parts = splitFontTail(parsed.text);
+        var head = parts.head;
+        if (genRuns[key] > 1) {
+            head += " 累计生成 " + genTotals[key] + " 个条码。";
+        }
+        return parts.tail ? (head + "\n" + parts.tail) : head;
     }
 
     // 2026-09-11 (v1.8): "已生成 N 个条码" / "累计生成 X 个条码"里的数字单独包一层 span, 数值 > 0 时追加 .is-hit 标黄。

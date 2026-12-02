@@ -1,7 +1,7 @@
 ﻿<?xml version="1.0" encoding="UTF-8"?>
 <ExtensionManifest Version="7.0"
     ExtensionBundleId="wuliuma"
-    ExtensionBundleVersion="4.0.0"
+    ExtensionBundleVersion="5.4.0"
     ExtensionBundleName="wuliuma"
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
 
@@ -12,9 +12,29 @@
          ⚠ CEP 要求 Extension Id 以 BundleId 开头 ⇒ 保留 .combo 后缀, 只换前缀。
          2026-11-10 (v3.7): 整理图片改行聚类排序(修手摆图片顺序错乱); 清单结构未变。
          2026-11-10 (v3.9): 第三页签「测量标注」及 8 份内置 .aip 已整体移除(用户已装回原版独立插件);
-         回到两页签, 仍是同一个 Extension / 同一个 Bundle, 只升 ExtensionBundleVersion。 -->
+         2026-12-02 (v4.1/v4.2): 第一页签改名「物流码」, 新增第二页签「条码」;
+         条码页后续改为多行生成并去掉宽度比例, 仍是同一个 Extension / Bundle。
+         2026-12-02 (v4.3): 页签从顶部横排移到左侧竖栏; 物流码/条码两页字号 +2px;
+         条码页「类型」移到「高度」上方。仅 UI 改版式, Extension / Bundle 不变。
+         2026-12-02 (v4.4): 左侧竖栏改浅灰底、选中项黑底白字, 撤掉右分隔线使其与右侧黑底相连。
+         2026-12-02 (v4.5): 浅灰侧栏太显眼 ⇒ 未选中改深灰底 + 浅灰字, 选中仍黑底白字。
+         2026-12-02 (v4.6): 深灰侧栏底色再暗一档(#2a2a2a → #1f1f21), 其余配色不动。
+         2026-12-02 (v4.7): 方案 A 文字统一 —— 三页状态行初值/位置一致, 物流码补代码标签,
+         按钮改名「生成物流码」。字号与控件几何不动。
+         2026-12-02 (v4.8): 方案 B+C —— 整理页数字控件并入 .field/.input-unit, 两个条码页补规则说明,
+         三页正文统一 14px / 按钮 15px(hint-line 仍小一档)。仅 UI, jsx 未动。
+         2026-12-02 (v4.9): 左侧页签取消加粗(font-weight 600 → 400), 版本号本来就是 normal。
+         2026-12-02 (v5.0): 物流码页「代码」标签字号补齐到 14px(原 12px, 与条码页不一致);
+         按用户要求删除两页的规则说明灰字。版本号跳 5.0 是因为测试钉死 x.y 格式。
+         2026-12-02 (v5.1): 三个数字输入框等宽 —— 标签列 76px 提为全局规则, 单位固定 32px。
+         2026-12-02 (v5.2): 输入框/下拉/textarea 去填充改纯黑, 只留 1px 描边; 单位文字居中;
+         复选框行间距统一; 物流码运行/完成文案改为「物流码」。
+         2026-12-02 (v5.3): 条码页连点续排 —— 生成前扫图层已有 Barcode_ 组取最低点,
+         不再覆盖上一批; 累计计数按页签分开(物流码/条码不再混算)。jsx 逻辑改动。
+         2026-12-02 (v5.4): 状态行版式 —— 累计接在第一行尾, 「字体 …」单独换行;
+         .status 开 white-space: pre-line。 -->
     <ExtensionList>
-        <Extension Id="wuliuma.combo" Version="4.0.0" />
+        <Extension Id="wuliuma.combo" Version="5.4.0" />
     </ExtensionList>
 
     <ExecutionEnvironment>
