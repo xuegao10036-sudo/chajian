@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <title>物流码</title>
-    <link rel="stylesheet" href="../css/panel.css?v=5.4">
+    <link rel="stylesheet" href="../css/panel.css?v=5.5">
 </head>
 <body>
     <div class="wrap">
@@ -16,7 +16,7 @@
             <button class="tab is-on" id="tabBarcode" onclick="switchTab('barcode')">物流码</button>
             <button class="tab" id="tabEan" onclick="switchTab('ean')">条码</button>
             <button class="tab" id="tabOrganize" onclick="switchTab('organize')">整理图片</button>
-            <span class="ver">v5.4</span>
+            <span class="ver">v5.5</span>
         </aside>
 
         <div class="panes">
@@ -84,11 +84,12 @@ BJ1023213B</textarea>
                     <span class="unit">mm</span>
                 </div>
             </div>
-            <!-- v3.5: 统一高度 / 统一宽度。等比缩放下不可能既同高又同宽 ⇒ 两者互斥，
-                 由下面的 bindUni() 保证"勾一个取消另一个、且不允许两个都空"。 -->
+            <!-- v3.5: 统一高度 / 统一宽度。等比缩放下不可能既同高又同宽 ⇒ 两者互斥。
+                 v5.5: 改成同组 radio —— 互斥由 name="uniMode" 天然保证（点已选中的那个不会取消），
+                 不再靠脚本手动互推，也就没有"两个都空"这种状态。 -->
             <div class="check-inline check-inline-uni">
-                <label class="check-row"><input id="uniH" type="checkbox" checked><span>统一高度</span></label>
-                <label class="check-row"><input id="uniW" type="checkbox"><span>统一宽度</span></label>
+                <label class="check-row"><input id="uniH" type="radio" name="uniMode" checked><span>统一高度</span></label>
+                <label class="check-row"><input id="uniW" type="radio" name="uniMode"><span>统一宽度</span></label>
             </div>
             <p>统一选中图片的高度或宽度后，按上面的每行数量与间距等距排列（等比缩放不变形）。</p>
             <p class="hint-line">参考线会跟着离它最近的那张图片一起移动；参考线需先解锁（视图 &gt; 参考线 &gt; 锁定参考线）才能被选中。</p>
@@ -98,8 +99,8 @@ BJ1023213B</textarea>
         </div><!-- /.panes -->
 
     </div>
-    <script src="../js/CSInterface.js?v=5.4"></script>
-    <script src="../js/runner.js?v=5.4"></script>
+    <script src="../js/CSInterface.js?v=5.5"></script>
+    <script src="../js/runner.js?v=5.5"></script>
     <script>
         // v2.9: 合并面板的内联脚本。两段业务各自套上自己的 statusId —— 两个页签的 #status 不是同一个节点。
         // 默认值 5 与 jsx/organize_images.jsx 里的 DEFAULT_PER_ROW 保持一致(两边都兜底, 面板传空也不会跑飞)。
@@ -140,27 +141,9 @@ BJ1023213B</textarea>
             return g;
         }
 
-        // v3.5: 统一高度 / 统一宽度互斥。
-        //   等比缩放不可能既同高又同宽，所以做成"单选"语义：勾一个自动取消另一个，
-        //   并且不允许两个都空（用户取消当前那个时立刻勾回去）——
-        //   否则会传下去一个既不是 height 也不是 width 的状态，jsx 只能靠默认值兜，行为不可见。
-        // 用 checkbox 而不是 radio：视觉上与条码页的"文字转曲/保留白底"一致，不用另加样式。
-        function bindUni() {
-            var h = document.getElementById("uniH");
-            var w = document.getElementById("uniW");
-            if (!h || !w) return;
-            h.onchange = function () {
-                if (h.checked) w.checked = false;
-                else h.checked = true;
-            };
-            w.onchange = function () {
-                if (w.checked) h.checked = false;
-                else w.checked = true;
-            };
-        }
-        bindUni();
-
-        // v3.5: 当前统一方向。只有 uniW 勾着才是 width，其余一律 height（与 jsx 侧口径一致）
+        // v5.5: 统一高度 / 统一宽度已改为同组 radio（name="uniMode"），互斥由浏览器保证：
+        //   点已选中的那个不会取消、也不允许两个都空，所以原先那段手动互推逻辑整段删掉。
+        // v3.5: 当前统一方向。只有 uniW 选中才是 width，其余一律 height（与 jsx 侧口径一致）
         function readMode() {
             var w = document.getElementById("uniW");
             return (w && w.checked) ? "width" : "height";

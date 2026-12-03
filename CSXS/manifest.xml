@@ -1,7 +1,7 @@
 ﻿<?xml version="1.0" encoding="UTF-8"?>
 <ExtensionManifest Version="7.0"
     ExtensionBundleId="wuliuma"
-    ExtensionBundleVersion="5.4.0"
+    ExtensionBundleVersion="5.5.0"
     ExtensionBundleName="wuliuma"
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
 
@@ -32,9 +32,11 @@
          2026-12-02 (v5.3): 条码页连点续排 —— 生成前扫图层已有 Barcode_ 组取最低点,
          不再覆盖上一批; 累计计数按页签分开(物流码/条码不再混算)。jsx 逻辑改动。
          2026-12-02 (v5.4): 状态行版式 —— 累计接在第一行尾, 「字体 …」单独换行;
-         .status 开 white-space: pre-line。 -->
+         .status 开 white-space: pre-line。
+         2026-12-03 (v5.5): 整理图片「统一高度 / 统一宽度」由复选框改同组单选框(name="uniMode"),
+         互斥交给浏览器, 去掉 bindUni() 手推逻辑。仅前端 HTML/CSS, jsx 与协议未动。 -->
     <ExtensionList>
-        <Extension Id="wuliuma.combo" Version="5.4.0" />
+        <Extension Id="wuliuma.combo" Version="5.5.0" />
     </ExtensionList>
 
     <ExecutionEnvironment>

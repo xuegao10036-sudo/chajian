@@ -205,6 +205,14 @@ summary {
     accent-color: #1a73e8;
     cursor: pointer;
 }
+/* v5.5: 统一高度 / 统一宽度改单选框 —— 与复选框同尺寸同蓝，只有形状不同 */
+.check-row input[type="radio"] {
+    width: 14px;
+    height: 14px;
+    margin: 0;
+    accent-color: #1a73e8;
+    cursor: pointer;
+}
 /* 2026-09-11 (v1.6): 两个复选框并排一行(文字转曲 | 保留条码底部白底) */
 .check-inline {
     display: flex;
