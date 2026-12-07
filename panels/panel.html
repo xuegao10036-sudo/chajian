@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <title>物流码</title>
-    <link rel="stylesheet" href="../css/panel.css?v=5.5">
+    <link rel="stylesheet" href="../css/panel.css?v=5.6">
 </head>
 <body>
     <div class="wrap">
@@ -16,7 +16,7 @@
             <button class="tab is-on" id="tabBarcode" onclick="switchTab('barcode')">物流码</button>
             <button class="tab" id="tabEan" onclick="switchTab('ean')">条码</button>
             <button class="tab" id="tabOrganize" onclick="switchTab('organize')">整理图片</button>
-            <span class="ver">v5.5</span>
+            <span class="ver">v5.6</span>
         </aside>
 
         <div class="panes">
@@ -85,11 +85,16 @@ BJ1023213B</textarea>
                 </div>
             </div>
             <!-- v3.5: 统一高度 / 统一宽度。等比缩放下不可能既同高又同宽 ⇒ 两者互斥。
-                 v5.5: 改成同组 radio —— 互斥由 name="uniMode" 天然保证（点已选中的那个不会取消），
-                 不再靠脚本手动互推，也就没有"两个都空"这种状态。 -->
-            <div class="check-inline check-inline-uni">
-                <label class="check-row"><input id="uniH" type="radio" name="uniMode" checked><span>统一高度</span></label>
-                <label class="check-row"><input id="uniW" type="radio" name="uniMode"><span>统一宽度</span></label>
+                 v5.6: 照印前检查 v12.55 的分段控件 —— 1px #4a4a4a 描边的小方框 + 格间竖线，
+                 选中整格铺 #eeeeee、字 #111。真 radio 仍留在标签里（键盘与语义不变），
+                 只是不画出来；选哪个仍由 readMode() 读 uniW.checked 决定。 -->
+            <div class="seg" id="uniSeg">
+                <label class="seg-item is-on" id="segH">
+                    <input id="uniH" type="radio" name="uniMode" checked><span>统一高度</span>
+                </label>
+                <label class="seg-item" id="segW">
+                    <input id="uniW" type="radio" name="uniMode"><span>统一宽度</span>
+                </label>
             </div>
             <p>统一选中图片的高度或宽度后，按上面的每行数量与间距等距排列（等比缩放不变形）。</p>
             <p class="hint-line">参考线会跟着离它最近的那张图片一起移动；参考线需先解锁（视图 &gt; 参考线 &gt; 锁定参考线）才能被选中。</p>
@@ -99,8 +104,8 @@ BJ1023213B</textarea>
         </div><!-- /.panes -->
 
     </div>
-    <script src="../js/CSInterface.js?v=5.5"></script>
-    <script src="../js/runner.js?v=5.5"></script>
+    <script src="../js/CSInterface.js?v=5.6"></script>
+    <script src="../js/runner.js?v=5.6"></script>
     <script>
         // v2.9: 合并面板的内联脚本。两段业务各自套上自己的 statusId —— 两个页签的 #status 不是同一个节点。
         // 默认值 5 与 jsx/organize_images.jsx 里的 DEFAULT_PER_ROW 保持一致(两边都兜底, 面板传空也不会跑飞)。
@@ -141,8 +146,25 @@ BJ1023213B</textarea>
             return g;
         }
 
-        // v5.5: 统一高度 / 统一宽度已改为同组 radio（name="uniMode"），互斥由浏览器保证：
-        //   点已选中的那个不会取消、也不允许两个都空，所以原先那段手动互推逻辑整段删掉。
+        // v5.6: 统一高度 / 统一宽度改成「分段控件」（同组 radio 藏在标签里）。
+        //   互斥仍由 name="uniMode" 保证；这里只负责把 is-on 刷到选中那格上 ——
+        //   radio 本身看不见，不刷 class 就没有 #eeeeee 底 + #111 字这个选中态。
+        function syncUniSeg() {
+            var h = document.getElementById("uniH");
+            var w = document.getElementById("uniW");
+            var segH = document.getElementById("segH");
+            var segW = document.getElementById("segW");
+            if (!h || !w || !segH || !segW) return;
+            function sync() {
+                segH.className = "seg-item" + (h.checked ? " is-on" : "");
+                segW.className = "seg-item" + (w.checked ? " is-on" : "");
+            }
+            h.onchange = sync;
+            w.onchange = sync;
+            sync();
+        }
+        syncUniSeg();
+
         // v3.5: 当前统一方向。只有 uniW 选中才是 width，其余一律 height（与 jsx 侧口径一致）
         function readMode() {
             var w = document.getElementById("uniW");

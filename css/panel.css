@@ -212,8 +212,7 @@ summary {
     margin: 0;
     accent-color: #1a73e8;
     cursor: pointer;
-}
-/* 2026-09-11 (v1.6): 两个复选框并排一行(文字转曲 | 保留条码底部白底) */
+}/* 2026-09-11 (v1.6): 两个复选框并排一行(文字转曲 | 保留条码底部白底) */
 .check-inline {
     display: flex;
     align-items: center;
@@ -224,10 +223,64 @@ summary {
     margin: 0;
     white-space: nowrap;
 }
-/* v3.5: 统一高度 / 统一宽度 —— 紧跟在数字字段后面
-   v5.2: margin 与另两页的 .check-inline 统一为 8px 0(原 0 0 10px) */
-.check-inline-uni {
+/* v5.6: 统一方向改成「分段控件」，照印前检查 v12.55 那套：
+   1px #4a4a4a 描边的小方框 + 格间 1px 竖线；选中整格铺 #eeeeee、字 #111，
+   未选中 #9c9c9c、hover #d6d6d6。格高 22px + 上下描边 = 总高 24px。
+   ⚠ 槽底用纯黑 #000，不用印前的 #1f1f21 —— 雪糕要求"未选中的底色去掉，底色是纯黑的"，
+     只剩描边勾形，与页面底色连成一片。
+   ⚠ 字号取 14px 与本页正文同档（印前是 12px，但那面板正文就是 12px）—— 第一版照抄 12px，
+     雪糕反馈"字号太小"，故按本面板正文补到 14px，格高同步 20 → 22px 以免挤字。
+   ⚠ 圆角只允许 6（与面板其余控件同档）；hover 必须与选中同色，否则停在已选格上会闪。
+   ⚠ 内距用 9px 而不是印前的 6px —— 这里标签是四个汉字（统一高度），6px 会贴边。 */
+.seg {
+    display: inline-flex;
+    align-items: center;
     margin: 8px 0;
+    padding: 0;
+    background: #000;
+    border: 1px solid #4a4a4a;
+    border-radius: 6px;
+    overflow: hidden;
+}
+.seg-item {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 22px;
+    padding: 0 9px;
+    font-size: 14px;
+    line-height: 1;
+    color: #9c9c9c;
+    background: transparent;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.seg-item + .seg-item {
+    border-left: 1px solid #4a4a4a;
+}
+.seg-item:hover {
+    color: #d6d6d6;
+}
+/* 真 radio 藏在标签里 —— 键盘/盲文语义仍在，只是不画那 14×14 的圆点 */
+.seg-item input[type="radio"] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    opacity: 0;
+    pointer-events: none;
+}
+.seg-item.is-on {
+    color: #111;
+    background: #eeeeee;
+    cursor: default;
+}
+.seg-item.is-on:hover {
+    color: #111;
+    background: #eeeeee;
 }
 /* v3.5: 参考线说明。比正文小一号、更灰，跟前面的操作说明区分开 */
 .hint-line {
