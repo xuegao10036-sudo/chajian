@@ -1,4 +1,4 @@
-# 物流码（wuliuma · 面板源码）
+# 插件（chajian · 面板源码）
 
 > 2026-10-23 (v3.4)：**Bundle Id `wuliuma`、Extension Id `wuliuma.combo`、菜单名「物流码」、部署文件夹 `wuliuma`** —— 四处已统一。
 > 目录名 2026-10-22 从「条码与整理图片」改来。
@@ -25,19 +25,21 @@
 > 2026-12-04 (v5.6)：**统一方向改分段控件** —— 照印前检查 v12.55：1px 描边的小方框 + 格间竖线，选中整格 `#eeeeee` 底 / `#111` 字。
 > 2026-12-08 (v5.7)：**新增第四页签「换位置」** —— 选中两个对象按 9 宫格参考点互换位置，可只换 X / 只换 Y，可连带换图层顺序。
 > 2026-12-08 (v5.8)：**新增第五页签「扩展」** —— 对象 → 扩展（只扩填充 + 描边），照印前 v12.75：生成临时动作走 `ai_plugin_expand`，先干跑数个数、确认后才扩。
+> 2026-12-08：**整体改名** —— 源码文件夹 `wuliuma` → `chajian`，BundleId / Extension Id → `chajian(.combo)`，菜单名 →「插件」，CEP 部署目录 → `extensions\chajian`，GitHub 仓库 → `chajian`。  
+> 2026-12-08 (v5.9)：**换位置加「尺寸匹配」+「基准」** —— 参考 Gemini 的「换版权」方案：先把另一个对象等比缩放（同宽 / 同高 / 等比不超出），**缩放后重取边界**再换位；基准可选「第一个」或「按 X 自动判左侧」。
 
 **一个 CEP 包，一个面板（五个页签）** —— 前两块功能本来就同属一个 Bundle。  
-v2.9 起按用户拍板合并，v4.3 起由**左侧竖栏**切换「物流码 / 条码 / 整理图片」，v5.7 加「换位置」、v5.8 加「扩展」。
+v2.9 起按用户拍板合并，v4.3 起由**左侧竖栏**切换「物流码 / 条码 / 整理图片」，v5.7 加「换位置」、v5.8 加「扩展」，v5.9 给换位置补「尺寸匹配」。
 
 | 事项        | 值                                                   |
 | --------- | --------------------------------------------------- |
-| Bundle Id | `wuliuma`                                           |
-| 版本        | **5.8.0**                                           |
-| 面板        | 菜单名「物流码」· `wuliuma.combo`                          |
+| Bundle Id | `chajian`                                           |
+| 版本        | **5.9.0**                                           |
+| 面板        | 菜单名「插件」· `chajian.combo`                          |
 | 页签 1      | 物流码 → `jsx/barcode_generator_panel.jsx`（原「条码生成」） |
 | 页签 2      | 条码 → `jsx/barcode_ean_panel.jsx`（多行代码一次生成多个；EAN-13 / EAN-8 / UPC-A / Code 128 / Code 39 / ITF-14） |
 | 页签 3      | 整理图片 → `jsx/organize_images.jsx`（每行数量 / 图片间距 / 统一方向都由面板传入） |
-| 页签 4      | 换位置 → `jsx/swap_objects_panel.jsx`（选中两个对象互换位置；v5.7 新增，逻辑源自 SwapObjects.jsx v0.2 / MIT） |
+| 页签 4      | 换位置 → `jsx/swap_objects_panel.jsx`（选中两个对象互换位置；v5.7 新增，逻辑源自 SwapObjects.jsx v0.2 / MIT；v5.9 加尺寸匹配 + 基准） |
 | 页签 5      | 扩展 → `jsx/expand_paths_panel.jsx`（对象 → 扩展，只扩填充 + 描边；v5.8 新增，做法照印前 v12.75） |
 
 建立时间：2026-10-10（从 AppData 部署目录原样复制，8 个文件 SHA256 全部校验一致）  
@@ -69,7 +71,11 @@ v5.3：2026-12-02（**条码页连点续排 + 累计分开算**：`barcode_ean_p
 v5.5：2026-12-03（**整理图片「统一高度 / 统一宽度」改单选框**：雪糕问"统一高度前面那个能不能改成圆点单选"。等比缩放下两者不可能同时成立，本来就是单选语义，v3.5 却用两个复选框加手动互推（还得防"两个都空"）。现改为同组 `name="uniMode"` 的 `radio`：互斥由浏览器保证，点已选中的那个不会取消、也不可能两个都空，手推逻辑整段删除；`.check-row input[type="radio"]` 沿用复选框的 14×14 与蓝色 `accent-color`。`readMode()` 读法不变（`uniW.checked` → "width"，否则 "height"），`panelCfg.mode` 协议与三个 jsx 未动）
 v5.6：2026-12-04（**统一方向改分段控件**：雪糕「参考刚才改的 12.55 的印前检查的」。v5.5 的圆点 radio 只留了一版，现照印前 v12.55 的形态：`.seg` 容器 1px `#4a4a4a` 描边 + 圆角 6 + **纯黑 `#000` 槽底**（印前是 `#1f1f21`，雪糕要求"未选中的底色去掉、底色是纯黑的"，只剩描边勾形），两格 `.seg-item` 各 **22px 高、14px 字**（第一版照抄印前的 20px/12px 被雪糕反馈"字号太小"，按本页正文 14px 补齐）、格间 1px 竖线；未选中 `#9c9c9c`、hover `#d6d6d6`，选中整格铺 `#eeeeee` + 字 `#111`。真 radio 仍留在 `<label>` 里（键盘与语义不变），只是用 `clip` 藏起来；`syncUniSeg()` 在 change 时把 `is-on` 刷到选中格。内距用 9px（印前是 6px）——「统一高度」四个汉字用 6px 会贴边。`readMode()`、`panelCfg.mode` 与三个 jsx 未动）
 v5.7：2026-12-08（**新增第四页签「换位置」**：雪糕给了 `jiaobenmax/jsx/p092_SwapObjects.jsx`（Sergey Osokin 的 SwapObjects v0.2，MIT），要求接进面板。做成 `jsx/swap_objects_panel.jsx` 的 `ZW_swapObjectsRun(panelCfg)`，参数 6 个全部从面板来（X 轴 / Y 轴 / 参考点 0~8 / 几何或可视外框 / 交换图层顺序 / 带不透明度蒙版），缺省与老脚本一致：X、Y、顺序都开，参考点居中，几何外框，蒙版关。交换几何、9 宫格位移公式、群组可视外框递归、剪切群组取剪切路径、Action 生成与 `moveObjectViaAction` 均照原脚本搬过来，只做两处改动：①把 `catch(err){}` 吞异常改成 `return false`，锁定的对象会明确报「位置没有换成功」而不是假装完成；②交换完 `app.selection = [A, B]` 保持选中，便于换回来。面板侧新增 `.refgrid` 3×3 参考点（格 22px、选中格 `#eeeeee` + 小方块 `#111`，默认居中 `swapRef4`）、`.seg` 复用作「几何 / 可视」两格、两个轴复选框 + 顺序 + 蒙版复选框、按钮「交换位置」；`runner.js` 超时给到 90s（动作路径慢）。安装脚本校验从 8 个文件升到 9 个；测试新增 15 条（面板 4 页签、6 个参数、9 宫格、jsx 语法、真实位移、只换 X / 只换 Y、全不勾、锁定、未选中）
-v5.8：2026-12-08（**新增第五页签「扩展」**：雪糕「这个加一个扩展的功能，你看下印前检查的那个卡刚才加的」，即 v12.75 的「卡扩展」。照搬它绕路的理由与做法：JSX **没有** expand 接口，`Expand3` 又会弹模态框，所以运行时生成临时 `.aia`（`/internalName (ai_plugin_expand)`、`/showDialog 0`、4 个参数键 0/1/1/0 = 对象关、填充开、描边开、渐变网格关）→ `app.loadAction` → `app.doScript`，跑完 `unloadAction` 并删临时文件。验证同印前：`pathItems`/`compoundPathItems` 长度变化 + 首个目标成死引用，双判都不过就报「扩展没有生效」，绝不假装成功。面板侧做成**两段式**：点「扩选中 / 扩全部」先 `dryRun:true` 只数不动（`scope:"both"` 一次报两个范围，切进本页时刷新），数量进红调确认条「描边宽度永久消失、不可撤销」，确认后才 `dryRun:false` 真扩，`runner` 的 `onDone` 因此多带一个 `parsed` 参数；两个键**上下排**（雪糕 2026-12-08 "不要并排了"，`.btn-duo` 改 `flex-direction: column`，各占满整行）。范围与印前一致：跳过参考线 / 剪切蒙版 / 复合路径组件 / 锁定隐藏 / 文字位图。安装脚本 9 → 10 个文件；测试新增 10 条（页签、确认流程、jsx 语法与动作文本、干跑 both/sel/锁定、真扩后路径数 3→9、无效果假成功拦截、无文档）  
+v5.8：2026-12-08（**新增第五页签「扩展」**：雪糕「这个加一个扩展的功能，你看下印前检查的那个卡刚才加的」，即 v12.75 的「卡扩展」。照搬它绕路的理由与做法：JSX **没有** expand 接口，`Expand3` 又会弹模态框，所以运行时生成临时 `.aia`（`/internalName (ai_plugin_expand)`、`/showDialog 0`、4 个参数键 0/1/1/0 = 对象关、填充开、描边开、渐变网格关）→ `app.loadAction` → `app.doScript`，跑完 `unloadAction` 并删临时文件。验证同印前：`pathItems`/`compoundPathItems` 长度变化 + 首个目标成死引用，双判都不过就报「扩展没有生效」，绝不假装成功。面板侧做成**两段式**：点「扩选中 / 扩全部」先 `dryRun:true` 只数不动（`scope:"both"` 一次报两个范围，切进本页时刷新），数量进红调确认条「描边宽度永久消失、不可撤销」，确认后才 `dryRun:false` 真扩，`runner` 的 `onDone` 因此多带一个 `parsed` 参数；两个键**上下排**（雪糕 2026-12-08 "不要并排了"，`.btn-duo` 改 `flex-direction: column`，各占满整行）。范围与印前一致：跳过参考线 / 剪切蒙版 / 复合路径组件 / 锁定隐藏 / 文字位图。安装脚本 9 → 10 个文件；测试新增 10 条（页签、确认流程、jsx 语法与动作文本、干跑 both/sel/锁定、真扩后路径数 3→9、无效果假成功拦截、无文档）
+
+v5.9：2026-12-08（**换位置补「尺寸匹配」+「基准」**：雪糕把 Gemini 给的「换版权（等比缩放 + 换位）」脚本发过来问「有没有可借鉴新增优化的」，并确认「尺寸匹配 + 基准 是的话直接改」。借鉴三点、不照搬三点。借鉴：①**缩放后必须重取边界**（Gemini 方案的命门 —— 缩放会改中心，拿旧 bounds 算位移必然错位；本版 `resize` 完立刻 `dataB = getObjectData(dataB.obj)` 再算 delta）；②尺寸匹配分四档 `scaleMode = none / width / height / fit`，`fit` 取 `min(宽比, 高比)` 即「等比不超出」；③「基准」两档 —— `first` 按选中顺序（AI 的 selection 顺序不保证，弹窗里还能手动改），`left` 按 X 自动判左右（两边左边缘相等 = 上下摞着，回落到 first）。不照搬：Gemini 只比左侧 X、且左右两侧都按左上角对；它会直接 `remove()` 掉左边原对象（本版不做删除，只换位）；它对锁定对象没有 try/catch（本版缩放失败报「另一个对象被锁定或不可缩放」）。安全阀：宽高 ≤0 报「尺寸异常」；比例 >100 倍或 <0.01 报「尺寸差得太多……已停下，避免把画面缩飞」；`Math.abs(ratio-1) <= 0.001` 视为等大，不白跑一次 `resize`；三轴/顺序全不勾但开了尺寸匹配也算「有活干」，不再误报「没有可执行的操作」。面板：`.seg` 两组（尺寸匹配 4 格、基准 2 格，默认不缩放 / 左侧），`syncSegGroup` + `bindSegGroup` 复刻 v5.6 的写法，payload 从 6 个字段涨到 8 个。测试新增 6 条（同宽 + 左侧、基准改第一个、等比不超出取 min、按 X 自动判左右、只缩放也干活、>100 倍拦下、重取边界静态断言），`newSwapEnv` 的 mock 补了宽高参数与 CENTER 语义的 `resize`；407 通过 / 0 失败。
+
+改名：2026-12-08（**wuliuma → chajian / 菜单「插件」**：雪糕要求「wuliuma 的文件夹名字改成 chajian，AI 里面 CEP 面板也改成插件，GitHub 仓库也改成 chajian」。四处一起动：① 源码文件夹 `D:\workbuddy\包装\wuliuma` → `chajian`；② manifest 的 `ExtensionBundleId` / `ExtensionBundleName` / `Extension Id` → `chajian` / `chajian.combo`，菜单 `<Menu>` 与面板 `<title>` → 「插件」；③ 两个 bat 的 `DEST` → `extensions\chajian`，并保留删旧 `com.zw.illustrator.panels` 与 `wuliuma` 目录的动作（否则 Illustrator 菜单里会同时列出两个面板）；④ GitHub 仓库 `xuegao10036-sudo/wuliuma` → `chajian`。⚠ 改 BundleId 相当于换了一个扩展身份：AI 已保存工作区里的旧面板会变空，重启后从「窗口 > 扩展功能 > 插件」重新打开。版本号仍是 5.9.0（纯改名，不改功能），测试跟着把 41 处 `wuliuma` 断言换成 `chajian` 并新增 3 条改名断言。  
 
 ## 目录结构
 
@@ -114,25 +120,25 @@ v3.6~v3.8 那三轮集成的源码与二进制已移入 `其他资料文件/_tra
 **双击 `windows一键安装.bat`** 就行。它会：
 
 1. 把 `CSXS` / `css` / `js` / `jsx` / `panels` 五个目录清空重铺到  
-   `%APPDATA%\Adobe\CEP\extensions\wuliuma\`  
+   `%APPDATA%\Adobe\CEP\extensions\chajian\`  
    （先删后copy —— 改名或删掉的文件不会残留在旧副本里）；
 2. 逐个校验 10 个落地文件，缺一个就报 `FAILED` 并打排查提示；
 3. 给 `HKCU\Software\Adobe\CSXS.9` ~ `CSXS.16` 写 `PlayerDebugMode=1`（未签名扩展必需）。  
    这一步写不进去只报 WARN、不影响文件，可右键「以管理员身份运行」重试。
 
-⚠ **部署文件夹名 = Bundle Id = `wuliuma`**（CEP 只认 `ExtensionBundleId`，文件夹名本来可以不同，这次统一了）。
+⚠ **部署文件夹名 = Bundle Id = `chajian`**（CEP 只认 `ExtensionBundleId`，文件夹名本来可以不同，这次统一了）。
 ⚠ 2026-10-22 部署 folder 从 `com.zw.illustrator.panels` 改名，安装脚本会**自动删掉旧 folder**，否则菜单里会同时出现两个面板。
-⚠ 2026-10-23 还改了 **Bundle Id**（`com.zw.illustrator.panels` → `wuliuma`）+ **菜单名**（→「物流码」）：
-AI 已保存的工作区里那个旧面板会**变空**，重启后到「窗口 > 扩展功能 > 物流码」重新打开一次即可。
+⚠ 2026-10-23 还改了 **Bundle Id**（`com.zw.illustrator.panels` → `wuliuma` → `chajian`）+ **菜单名**（→「插件」）：
+AI 已保存的工作区里那个旧面板会**变空**，重启后到「窗口 > 扩展功能 > 插件」重新打开一次即可。
 ⚠ **`tests/` 与两个 `.bat` 不进扩展目录** —— 安装脚本只发那 5 个目录，别手工把整个文件夹拖进去。
-⚠ 装完**重启 Illustrator**，菜单在「窗口 > 扩展功能 > 物流码」。
+⚠ 装完**重启 Illustrator**，菜单在「窗口 > 扩展功能 > 插件」。
 
 手工部署（不想用脚本时）：把上面 5 个目录覆盖到同一路径即可，效果等价。
 
 ## 卸载
 
-**双击 `windows一键卸载.bat`** —— 删掉 `%APPDATA%\Adobe\CEP\extensions\wuliuma\` 整个目录  
-（顺带把改名前的 `com.zw.illustrator.panels\` 也清掉）。它**不会**动原版测量插件。
+**双击 `windows一键卸载.bat`** —— 删掉 `%APPDATA%\Adobe\CEP\extensions\chajian\` 整个目录  
+（顺带把改名前的 `com.zw.illustrator.panels\` 和 `wuliuma\` 也清掉）。它**不会**动原版测量插件。
 
 ⚠ 卸载**故意不还原** `PlayerDebugMode`：印前检查面板可能还装在同一台机器上，也需要这个开关。  
 要彻底关掉就自己删注册表里 `HKCU\Software\Adobe\CSXS.*` 的 `PlayerDebugMode`。
@@ -161,7 +167,7 @@ node tests/barcode-verify.js
 ⚠ 它默认读的是**部署目录**（不是源码）。改完源码想先验再部署，得指定：
 
 ```
-ZW_EXT="D:/workbuddy/包装/wuliuma" node tests/barcode-verify.js
+ZW_EXT="D:/workbuddy/包装/chajian" node tests/barcode-verify.js
 ```
 
 反向验证（新断言必须集体 FAIL）：把 v3.8 快照复制成 staging，再用**新 tests** 覆盖进去跑 ——

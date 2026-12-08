@@ -43,6 +43,7 @@ function ZW_swapObjectsRun(panelCfg) {
     // 参考点名：索引 0~8 = 左上 / 上 / 右上 / 左 / 居中 / 右 / 左下 / 下 / 右下
     var REF_HINTS = ["TOPLEFT", "TOP", "TOPRIGHT", "LEFT", "CENTER", "RIGHT", "BOTTOMLEFT", "BOTTOM", "BOTTOMRIGHT"];
     var REF_CN = ["左上", "上", "右上", "左", "居中", "右", "左下", "下", "右下"];
+    var SCALE_CN = { none: "不缩放", width: "同宽", height: "同高", fit: "等比不超出" };
     var DEFAULT_REF = 4;   // 居中，与原脚本 refPointDef 一致
 
     // ---- 参数（缺省与老脚本默认一致）----
@@ -55,6 +56,15 @@ function ZW_swapObjectsRun(panelCfg) {
     var refIdx = parseInt(panelCfg.refPoint, 10);
     if (!(refIdx >= 0 && refIdx <= 8)) refIdx = DEFAULT_REF;
     var refName = REF_HINTS[refIdx];
+
+    // v5.9（参考 Gemini 的「换版权」方案）: 交换前先做一次等比缩放，让第二个对象匹配第一个。
+    //   scaleMode: none(默认) / width(同宽) / height(同高) / fit(等比不超出)
+    //   baseOn:    first(第一个选中，默认) / left(按 X 自动判左侧)
+    //   ⚠ 缩放必须发生在取 bounds **之前**、缩放后必须**重新取一次边界**再算位移，
+    //     否则用的是旧边界，会差出"缩放让左边缘挪了多少"这一截（Gemini 那份的关键细节）。
+    var scaleMode = panelCfg.scaleMode;
+    if (scaleMode !== "width" && scaleMode !== "height" && scaleMode !== "fit") scaleMode = "none";
+    var baseOn = panelCfg.baseOn === "left" ? "left" : "first";
 
     function zwsResult(count, isError, text) {
         return "ZW1|" + count + "|" + (isError ? 1 : 0) + "|" + text;
@@ -86,14 +96,68 @@ function ZW_swapObjectsRun(panelCfg) {
         return zwsResult(0, true, guideOnly);
     }
 
-    if (!swapX && !swapY && !swapOrder) {
-        var nothing = "X 轴、Y 轴和图层顺序都没勾，没有可执行的操作。";
+    if (!swapX && !swapY && !swapOrder && scaleMode === "none") {
+        var nothing = "X 轴、Y 轴、图层顺序和尺寸匹配都没选，没有可执行的操作。";
         alert(nothing);
         return zwsResult(0, true, nothing);
     }
 
     var dataA = getObjectData(sel[0]);
     var dataB = getObjectData(sel[1]);
+
+    // ===== v5.9: 尺寸匹配（先缩放，再重取边界）=====
+    var scaledPct = 0;
+    if (scaleMode !== "none") {
+        // 基准：默认第一个选中；选了「左侧」就按 X 判，两个左边缘相同（上下摞着）时回落到选中顺序
+        var baseIsA = true;
+        if (baseOn === "left" && dataB.gBounds[0] < dataA.gBounds[0]) baseIsA = false;
+        var baseData = baseIsA ? dataA : dataB;
+        var otherData = baseIsA ? dataB : dataA;
+
+        var baseW = useVisible ? baseData.vWidth : baseData.gWidth;
+        var baseH = useVisible ? baseData.vHeight : baseData.gHeight;
+        var otherW = useVisible ? otherData.vWidth : otherData.gWidth;
+        var otherH = useVisible ? otherData.vHeight : otherData.gHeight;
+
+        var ratio = 1;
+        if (otherW <= 0 || otherH <= 0 || baseW <= 0 || baseH <= 0) {
+            ratio = 0;
+        } else if (scaleMode === "width") {
+            ratio = baseW / otherW;
+        } else if (scaleMode === "height") {
+            ratio = baseH / otherH;
+        } else {
+            ratio = Math.min(baseW / otherW, baseH / otherH);   // 等比不超出
+        }
+
+        if (!isFinite(ratio) || ratio <= 0) {
+            var badSize = "尺寸异常，没法按「" + SCALE_CN[scaleMode] + "」缩放（对象宽或高为 0）。";
+            alert(badSize);
+            return zwsResult(0, true, badSize);
+        }
+        if (ratio > 100 || ratio < 0.01) {
+            var tooFar = "两个对象尺寸差得太多（约 " + Math.round(ratio * 100) + "%，已按缩放比例估算），已停下，避免把画面缩飞。请先手动调整其中一个。";
+            alert(tooFar);
+            return zwsResult(0, true, tooFar);
+        }
+
+        // 比例几乎为 1 就不动，省一次破坏性缩放（也省掉 0.1% 的抖动）
+        if (Math.abs(ratio - 1) > 0.001) {
+            var pct = ratio * 100;
+            try {
+                otherData.obj.resize(pct, pct, true, true, true, true, pct, Transformation.CENTER);
+            } catch (eScale) {
+                var scaleFail = "缩放失败：另一个对象被锁定或不可缩放。";
+                alert(scaleFail);
+                return zwsResult(0, true, scaleFail);
+            }
+            scaledPct = pct;
+
+            // ⚠ 关键：缩放改了左/上边缘，必须重新取一次边界，否则下面按旧边界算的位移会偏
+            if (baseIsA) dataB = getObjectData(dataB.obj);
+            else dataA = getObjectData(dataA.obj);
+        }
+    }
 
     // =====================================================
     // 交换
@@ -118,13 +182,19 @@ function ZW_swapObjectsRun(panelCfg) {
     try { app.redraw(); } catch (eRedraw) { }
 
     var axisText = (swapX && swapY) ? "X 轴 + Y 轴"
-        : (swapX ? "X 轴" : (swapY ? "Y 轴" : "仅图层顺序"));
+        : (swapX ? "X 轴" : (swapY ? "Y 轴" : (scaleMode !== "none" ? "仅尺寸匹配" : "仅图层顺序")));
+    var scaleText = scaledPct
+        ? "，另一个对象缩放 " + Math.round(scaledPct * 10) / 10 + "%"
+        : "";
     var tail = "（" + axisText + "，参考点 " + REF_CN[refIdx] + "，"
-        + (useVisible ? "可视外框" : "几何外框") + "）";
+        + (useVisible ? "可视外框" : "几何外框") + scaleText + "）";
     if (swapOrder) tail += "，图层顺序已交换";
     tail += "。";
 
-    return zwsResult(2, false, "已交换 2 个对象的位置" + tail);
+    var lead = (!swapX && !swapY && !swapOrder)
+        ? "已按「" + SCALE_CN[scaleMode] + "」缩放另一个对象"
+        : "已交换 2 个对象的位置";
+    return zwsResult(2, false, lead + tail);
 
     // =====================================================
     // 工具函数（以下照原脚本，仅补 try/catch 与返回值）

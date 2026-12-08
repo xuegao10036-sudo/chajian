@@ -2,12 +2,12 @@
 setlocal
 rem ============================================================
 rem  Illustrator panels ZW  --  one-click install (Windows)
-rem  Bundle: wuliuma
+rem  Bundle: chajian
 rem  Panel : "logistics code + barcode + organize images" (one panel, three tabs)
 rem  Kept ASCII-only on purpose: Chinese text inside a .bat breaks
 rem  on machines whose console codepage is not 936.
 rem ============================================================
-set "DEST=%APPDATA%\Adobe\CEP\extensions\wuliuma"
+set "DEST=%APPDATA%\Adobe\CEP\extensions\chajian"
 set "FAIL="
 
 echo ============================================
@@ -22,6 +22,8 @@ if not exist "%DEST%" mkdir "%DEST%"
 rem 2026-10-22: deployment folder renamed com.zw.illustrator.panels -> wuliuma.
 rem Remove the old copy, otherwise Illustrator lists the panel twice.
 if exist "%APPDATA%\Adobe\CEP\extensions\com.zw.illustrator.panels" rmdir /S /Q "%APPDATA%\Adobe\CEP\extensions\com.zw.illustrator.panels"
+rem 2026-12-08: renamed wuliuma -> chajian. Drop the old folder, or Illustrator lists it twice.
+if exist "%APPDATA%\Adobe\CEP\extensions\wuliuma" rmdir /S /Q "%APPDATA%\Adobe\CEP\extensions\wuliuma"
 rem clear old sub-files first so renamed/removed files cannot survive an update
 rem (v3.0 got a new install script; from now on this folder is always rebuilt clean)
 if exist "%DEST%\CSXS"   rmdir /S /Q "%DEST%\CSXS"
@@ -66,7 +68,7 @@ echo.
 echo [3/3] Done.
 echo.
 echo   NEXT : restart Adobe Illustrator
-echo          Menu: Window -^> Extensions -^> the barcode panel
+echo          Menu: Window -^> Extensions -^> chajian (the renamed panel)
 echo.
 
 if not defined FAIL echo All done. You can close this window.

@@ -2,8 +2,8 @@
 <html>
 <head>
     <meta charset="utf-8">
-    <title>物流码</title>
-    <link rel="stylesheet" href="../css/panel.css?v=5.8">
+    <title>插件</title>
+    <link rel="stylesheet" href="../css/panel.css?v=5.9">
 </head>
 <body>
     <div class="wrap">
@@ -18,7 +18,7 @@
             <button class="tab" id="tabOrganize" onclick="switchTab('organize')">整理图片</button>
             <button class="tab" id="tabSwap" onclick="switchTab('swap')">换位置</button>
             <button class="tab" id="tabExpand" onclick="switchTab('expand')">扩展</button>
-            <span class="ver">v5.8</span>
+            <span class="ver">v5.9</span>
         </aside>
 
         <div class="panes">
@@ -142,13 +142,38 @@ BJ1023213B</textarea>
                     <input type="radio" name="swapBounds" id="swapBoundsVis"><span>可视（含描边）</span>
                 </label>
             </div>
+            <!-- v5.9: 尺寸匹配（参考 Gemini 换版权方案）—— 交换前先让「另一个」按基准等比缩放 -->
+            <label class="block-label">尺寸匹配（另一个对象缩放）</label>
+            <div class="seg" id="swapScaleSeg">
+                <label class="seg-item is-on" id="segScaleNone">
+                    <input type="radio" name="swapScale" id="swapScaleNone" checked><span>不缩放</span>
+                </label>
+                <label class="seg-item" id="segScaleWidth">
+                    <input type="radio" name="swapScale" id="swapScaleWidth"><span>同宽</span>
+                </label>
+                <label class="seg-item" id="segScaleHeight">
+                    <input type="radio" name="swapScale" id="swapScaleHeight"><span>同高</span>
+                </label>
+                <label class="seg-item" id="segScaleFit">
+                    <input type="radio" name="swapScale" id="swapScaleFit"><span>等比不超出</span>
+                </label>
+            </div>
+            <label class="block-label">基准（尺寸匹配时以谁为准）</label>
+            <div class="seg" id="swapBaseSeg">
+                <label class="seg-item" id="segBaseFirst">
+                    <input type="radio" name="swapBase" id="swapBaseFirst"><span>第一个</span>
+                </label>
+                <label class="seg-item is-on" id="segBaseLeft">
+                    <input type="radio" name="swapBase" id="swapBaseLeft" checked><span>左侧</span>
+                </label>
+            </div>
             <div class="check-inline">
                 <label class="check-row"><input id="swapOrder" type="checkbox" checked><span>交换图层内顺序</span></label>
             </div>
             <div class="check-inline">
                 <label class="check-row"><input id="swapOpa" type="checkbox"><span>对象带不透明度蒙版</span></label>
             </div>
-            <p class="hint-line">选中两个对象后运行，两者按参考点对齐互换。<br>不透明度蒙版勾上会改用动作移动（能带走蒙版，但慢一些）。</p>
+            <p class="hint-line">选中两个对象后运行，两者按参考点对齐互换。<br>尺寸匹配打开时，先把「另一个」按基准等比缩放再换位（换版权常用：右侧匹配左侧）。<br>不透明度蒙版勾上会改用动作移动（能带走蒙版，但慢一些）。</p>
             <p id="statusSwap" class="status">就绪。</p>
             <button class="panel-action" id="btnSwap" onclick="swapObjects()">交换位置</button>
         </section>
@@ -174,8 +199,8 @@ BJ1023213B</textarea>
         </div><!-- /.panes -->
 
     </div>
-    <script src="../js/CSInterface.js?v=5.8"></script>
-    <script src="../js/runner.js?v=5.8"></script>
+    <script src="../js/CSInterface.js?v=5.9"></script>
+    <script src="../js/runner.js?v=5.9"></script>
     <script>
         // v2.9: 合并面板的内联脚本。两段业务各自套上自己的 statusId —— 两个页签的 #status 不是同一个节点。
         // 默认值 5 与 jsx/organize_images.jsx 里的 DEFAULT_PER_ROW 保持一致(两边都兜底, 面板传空也不会跑飞)。
@@ -502,6 +527,47 @@ BJ1023213B</textarea>
             return (vis && vis.checked) ? "vis" : "geo";
         }
 
+        // v5.9: 尺寸匹配 / 基准 —— 两组分段控件，写法同上（radio 藏着，is-on 刷格子）
+        var SCALE_SEG = [
+            ["swapScaleNone", "segScaleNone"],
+            ["swapScaleWidth", "segScaleWidth"],
+            ["swapScaleHeight", "segScaleHeight"],
+            ["swapScaleFit", "segScaleFit"]
+        ];
+        var BASE_SEG = [
+            ["swapBaseFirst", "segBaseFirst"],
+            ["swapBaseLeft", "segBaseLeft"]
+        ];
+
+        function syncSegGroup(pairs) {
+            for (var i = 0; i < pairs.length; i++) {
+                var rb = document.getElementById(pairs[i][0]);
+                var cell = document.getElementById(pairs[i][1]);
+                if (!rb || !cell) continue;
+                cell.className = "seg-item" + (rb.checked ? " is-on" : "");
+            }
+        }
+
+        function bindSegGroup(pairs) {
+            for (var i = 0; i < pairs.length; i++) {
+                var rb = document.getElementById(pairs[i][0]);
+                if (rb) rb.onchange = function () { syncSegGroup(pairs); };
+            }
+            syncSegGroup(pairs);
+        }
+
+        function readSwapScale() {
+            if (document.getElementById("swapScaleWidth").checked) return "width";
+            if (document.getElementById("swapScaleHeight").checked) return "height";
+            if (document.getElementById("swapScaleFit").checked) return "fit";
+            return "none";
+        }
+
+        function readSwapBase() {
+            var left = document.getElementById("swapBaseLeft");
+            return (left && left.checked) ? "left" : "first";
+        }
+
         function swapObjects() {
             runZWFunction("swap_objects_panel.jsx", "ZW_swapObjectsRun", {
                 swapX: document.getElementById("swapX").checked,
@@ -509,7 +575,9 @@ BJ1023213B</textarea>
                 swapOrder: document.getElementById("swapOrder").checked,
                 useOpaMask: document.getElementById("swapOpa").checked,
                 refPoint: readSwapRef(),
-                boundsMode: readSwapBounds()
+                boundsMode: readSwapBounds(),
+                scaleMode: readSwapScale(),
+                baseOn: readSwapBase()
             }, {
                 button: document.getElementById("btnSwap"),
                 statusId: "statusSwap",
@@ -522,6 +590,8 @@ BJ1023213B</textarea>
 
         bindSwapRef();
         bindSwapBounds();
+        bindSegGroup(SCALE_SEG);
+        bindSegGroup(BASE_SEG);
 
         // ===== v5.8: 第五页签「扩展」 =====
         // 破坏性操作 → 两段式：先只读探针数个数，放进确认条；确认后才真扩。
