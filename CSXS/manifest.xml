@@ -1,7 +1,7 @@
 ﻿<?xml version="1.0" encoding="UTF-8"?>
 <ExtensionManifest Version="7.0"
     ExtensionBundleId="wuliuma"
-    ExtensionBundleVersion="5.6.0"
+    ExtensionBundleVersion="5.8.0"
     ExtensionBundleName="wuliuma"
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
 
@@ -36,9 +36,15 @@
          2026-12-03 (v5.5): 整理图片「统一高度 / 统一宽度」由复选框改同组单选框(name="uniMode"),
          互斥交给浏览器, 去掉手推互斥逻辑。仅前端 HTML/CSS, jsx 与协议未动。
          2026-12-04 (v5.6): 统一方向改「分段控件」(照印前 v12.55): 1px 描边小方框 + 格间竖线,
-         选中整格 #eeeeee 底 / #111 字; 真 radio 藏进标签, syncUniSeg 刷选中态。 -->
+         选中整格 #eeeeee 底 / #111 字; 真 radio 藏进标签, syncUniSeg 刷选中态。
+         2026-12-08 (v5.7): 新增第四页签「换位置」—— 选中两个对象互换位置, 9 宫格参考点 +
+         X/Y 轴 + 几何/可视外框 + 图层顺序, 带不透明度蒙版时走 Action。逻辑来自
+         SwapObjects.jsx v0.2 (Sergey Osokin, MIT), 只改成面板入口与 ZW1| 协议。
+         2026-12-08 (v5.8): 新增第五页签「扩展」—— 对象 → 扩展(只扩填充 + 描边), 照印前
+         v12.75 的做法: 运行时生成临时动作走 ai_plugin_expand(JSX 没有 expand 接口,
+         Expand3 又必弹模态框); 先干跑数个数再确认, 扩展不可撤销。 -->
     <ExtensionList>
-        <Extension Id="wuliuma.combo" Version="5.6.0" />
+        <Extension Id="wuliuma.combo" Version="5.8.0" />
     </ExtensionList>
 
     <ExecutionEnvironment>

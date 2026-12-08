@@ -282,6 +282,51 @@ summary {
     color: #111;
     background: #eeeeee;
 }
+/* v5.7: 换位置页的 9 宫格参考点 —— 一个描边盒子切 3×3 格（照 Illustrator 那颗小方阵），
+   选中格铺 #eeeeee、中间小方块压黑 #111；未选中只有一颗 #6a6a6a 的小方块。
+   格 22px + 内部 1px 线 ⇒ 整体 70×70，与 .seg 的格高同档。 */
+.refgrid {
+    display: grid;
+    grid-template-columns: repeat(3, 22px);
+    grid-auto-rows: 22px;
+    width: max-content;
+    margin: 0 0 14px;
+    background: #000;
+    border: 1px solid #4a4a4a;
+    border-radius: 6px;
+    overflow: hidden;
+}
+.ref-cell {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-right: 1px solid #4a4a4a;
+    border-bottom: 1px solid #4a4a4a;
+    cursor: pointer;
+}
+.ref-cell:nth-child(3n) { border-right: 0; }
+.ref-cell:nth-child(n+7) { border-bottom: 0; }
+.ref-dot {
+    width: 8px;
+    height: 8px;
+    background: #6a6a6a;
+}
+.ref-cell:hover .ref-dot { background: #d6d6d6; }
+.ref-cell.is-on { background: #eeeeee; }
+.ref-cell.is-on .ref-dot { background: #111; }
+.ref-cell.is-on:hover .ref-dot { background: #111; }
+/* 真 radio 同样藏起来 —— 语义与键盘都在，只画格子 */
+.ref-cell input[type="radio"] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    opacity: 0;
+    pointer-events: none;
+}
 /* v3.5: 参考线说明。比正文小一号、更灰，跟前面的操作说明区分开 */
 .hint-line {
     font-size: 11px;
@@ -303,6 +348,53 @@ summary {
 }
 .panel-action:hover {
     background: #474747;         /* v2.4: 原 #4a4a4a(会与新边框同色, 略压暗) */
+}
+/* v5.8: 扩展页的两个键 —— 左「扩选中」灰、右（现为下方）「扩全部」红。
+   v5.8.1（雪糕 2026-12-08）: 横排改**上下两个**（"按钮上下两个吧，不要并排了"）。
+   ⇒ flex-direction: column；两个键各自占满整行宽。
+   ⚠ .panel-action 继承了 button 的 width:100% 和 margin-top:10px —— 纵向堆叠时
+     若不清 margin，两键之间会多出 10px 的双倍间隙，改由 .btn-duo 的 gap 统一管。 */
+.btn-duo {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 10px;
+}
+.btn-duo .panel-action {
+    width: 100%;
+    margin-top: 0;
+}
+/* 确认条里的「取消 / 确认扩展」同样上下排，间距略紧一点 */
+.confirm-bar .btn-duo {
+    margin-top: 8px;
+}
+.btn-2nd {
+    background: #3a3a3a;
+}
+.btn-2nd:hover {
+    background: #474747;
+}
+.btn-danger {
+    background: #d33;
+    border-color: #d33;
+    color: #fff;
+}
+.btn-danger:hover {
+    background: #e04444;
+}
+/* 确认条：红调描边 + 暗红底，先报「这一下会扩多少个、不可撤销」 */
+.confirm-bar {
+    margin-top: 10px;
+    padding: 10px;
+    border: 1px solid #6b3a3a;
+    border-radius: 6px;
+    background: #241a1a;
+}
+.confirm-text {
+    margin: 0 0 2px;
+    font-size: 12px;
+    color: #e6b8b0;
+    line-height: 1.6;
 }
 button {
     width: 100%;
@@ -440,6 +532,31 @@ textarea::-webkit-scrollbar-thumb {
 }
 #paneOrganize .hint-line {
     font-size: 12px;
+}
+/* ===== v5.7 (2026-12-08): 换位置页字号跟另三页同档 =====
+   正文 / 复选框 / 参考点标签 14px，按钮 15px，辅助说明 12px —— 与 v4.8 的口径一致。 */
+#paneSwap .block-label,
+#paneSwap .check-row,
+#paneSwap p:not(.hint-line),
+#paneSwap .status {
+    font-size: 14px;
+}
+#paneSwap .panel-action {
+    font-size: 15px;
+}
+#paneSwap .hint-line {
+    font-size: 12px;
+}
+/* v5.8: 扩展页 —— 状态行 / 说明 / 按钮与另四页同档 */
+#paneExpand .status {
+    font-size: 14px;
+}
+#paneExpand .hint-line,
+#paneExpand .confirm-text {
+    font-size: 12px;
+}
+#paneExpand .panel-action {
+    font-size: 15px;
 }
 /* v4.8 自检发现: 数字框自带的上下箭头把「个」挤出可视区(截图只剩半个字)。
    三页统一隐藏 spinner —— 键盘上下键仍可调值, 输入功能不受影响。 */

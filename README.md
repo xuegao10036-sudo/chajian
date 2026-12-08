@@ -23,18 +23,22 @@
 > 2026-12-02 (v5.4)：**状态行版式** —— 累计接在第一行尾，「字体 …」单独换行。
 > 2026-12-03 (v5.5)：**整理图片「统一高度 / 统一宽度」改单选框** —— 原来两个复选框互推，现在同组 `name="uniMode"` 的 radio，互斥交给浏览器。
 > 2026-12-04 (v5.6)：**统一方向改分段控件** —— 照印前检查 v12.55：1px 描边的小方框 + 格间竖线，选中整格 `#eeeeee` 底 / `#111` 字。
+> 2026-12-08 (v5.7)：**新增第四页签「换位置」** —— 选中两个对象按 9 宫格参考点互换位置，可只换 X / 只换 Y，可连带换图层顺序。
+> 2026-12-08 (v5.8)：**新增第五页签「扩展」** —— 对象 → 扩展（只扩填充 + 描边），照印前 v12.75：生成临时动作走 `ai_plugin_expand`，先干跑数个数、确认后才扩。
 
-**一个 CEP 包，一个面板（三个页签）** —— 前两块功能本来就同属一个 Bundle。  
-v2.9 起按用户拍板合并，v4.3 起由**左侧竖栏**切换「物流码 / 条码 / 整理图片」，不再各占一个菜单项。
+**一个 CEP 包，一个面板（五个页签）** —— 前两块功能本来就同属一个 Bundle。  
+v2.9 起按用户拍板合并，v4.3 起由**左侧竖栏**切换「物流码 / 条码 / 整理图片」，v5.7 加「换位置」、v5.8 加「扩展」。
 
 | 事项        | 值                                                   |
 | --------- | --------------------------------------------------- |
 | Bundle Id | `wuliuma`                                           |
-| 版本        | **5.6.0**                                           |
+| 版本        | **5.8.0**                                           |
 | 面板        | 菜单名「物流码」· `wuliuma.combo`                          |
 | 页签 1      | 物流码 → `jsx/barcode_generator_panel.jsx`（原「条码生成」） |
 | 页签 2      | 条码 → `jsx/barcode_ean_panel.jsx`（多行代码一次生成多个；EAN-13 / EAN-8 / UPC-A / Code 128 / Code 39 / ITF-14） |
 | 页签 3      | 整理图片 → `jsx/organize_images.jsx`（每行数量 / 图片间距 / 统一方向都由面板传入） |
+| 页签 4      | 换位置 → `jsx/swap_objects_panel.jsx`（选中两个对象互换位置；v5.7 新增，逻辑源自 SwapObjects.jsx v0.2 / MIT） |
+| 页签 5      | 扩展 → `jsx/expand_paths_panel.jsx`（对象 → 扩展，只扩填充 + 描边；v5.8 新增，做法照印前 v12.75） |
 
 建立时间：2026-10-10（从 AppData 部署目录原样复制，8 个文件 SHA256 全部校验一致）  
 v2.9：2026-10-12（两面板合并为顶部页签）  
@@ -63,7 +67,9 @@ v5.2：2026-12-02（**输入框去填充 + 三处小统一**：`input / select /
 v5.4：2026-12-02（**状态行版式**：雪糕指定「已生成 3 个条码。 累计生成 6 个条码。」换行「字体 FZHTJW--GB1-0。」—— 原来累计是直接拼在整段文案末尾，跑到了字体后面（实测 `已生成 3 个条码。 字体 …。累计生成 5 个条码。`）。现 `runner.js` 用 `TAIL_SEP = " 字体 "` 把 jsx 回传的字体尾巴切出来：第一行 = 正文 + ` 累计生成 N 个条码。`，第二行 = 字体及后续提示，中间用 `\n`；`.status` 加 `white-space: pre-line` 让换行生效。没有字体段时不会凭空多一个空行）  
 v5.3：2026-12-02（**条码页连点续排 + 累计分开算**：`barcode_ean_panel.jsx` 的 `nextTop` 原来只在一次调用内部累加，函数每次进来都从 `null` 起、回落到画板中心，连点两次第二批整块压在第一批上（实测第二批最高 top 476.5 > 第一批最低 top 475.5）。现按物流码 jsx 的做法，生成前先扫当前图层里 `Barcode_` 开头的组、取最低 `geometricBounds[3]`，本批从 `最低点 - 5mm` 接着往下排。前端 `createEanBarcode` 打开 `accumulate:true` 显示累计数。`runner.js` 的累计计数原先是全局 `genTotal`，两页都用 accumulate 后会混算（实测条码页第 1 次就显示「累计 8 个」= 物流码 6 + 条码 2），现改为按 `options.accumulateKey || statusId` 分组各自累计）  
 v5.5：2026-12-03（**整理图片「统一高度 / 统一宽度」改单选框**：雪糕问"统一高度前面那个能不能改成圆点单选"。等比缩放下两者不可能同时成立，本来就是单选语义，v3.5 却用两个复选框加手动互推（还得防"两个都空"）。现改为同组 `name="uniMode"` 的 `radio`：互斥由浏览器保证，点已选中的那个不会取消、也不可能两个都空，手推逻辑整段删除；`.check-row input[type="radio"]` 沿用复选框的 14×14 与蓝色 `accent-color`。`readMode()` 读法不变（`uniW.checked` → "width"，否则 "height"），`panelCfg.mode` 协议与三个 jsx 未动）
-v5.6：2026-12-04（**统一方向改分段控件**：雪糕「参考刚才改的 12.55 的印前检查的」。v5.5 的圆点 radio 只留了一版，现照印前 v12.55 的形态：`.seg` 容器 1px `#4a4a4a` 描边 + 圆角 6 + **纯黑 `#000` 槽底**（印前是 `#1f1f21`，雪糕要求"未选中的底色去掉、底色是纯黑的"，只剩描边勾形），两格 `.seg-item` 各 **22px 高、14px 字**（第一版照抄印前的 20px/12px 被雪糕反馈"字号太小"，按本页正文 14px 补齐）、格间 1px 竖线；未选中 `#9c9c9c`、hover `#d6d6d6`，选中整格铺 `#eeeeee` + 字 `#111`。真 radio 仍留在 `<label>` 里（键盘与语义不变），只是用 `clip` 藏起来；`syncUniSeg()` 在 change 时把 `is-on` 刷到选中格。内距用 9px（印前是 6px）——「统一高度」四个汉字用 6px 会贴边。`readMode()`、`panelCfg.mode` 与三个 jsx 未动）  
+v5.6：2026-12-04（**统一方向改分段控件**：雪糕「参考刚才改的 12.55 的印前检查的」。v5.5 的圆点 radio 只留了一版，现照印前 v12.55 的形态：`.seg` 容器 1px `#4a4a4a` 描边 + 圆角 6 + **纯黑 `#000` 槽底**（印前是 `#1f1f21`，雪糕要求"未选中的底色去掉、底色是纯黑的"，只剩描边勾形），两格 `.seg-item` 各 **22px 高、14px 字**（第一版照抄印前的 20px/12px 被雪糕反馈"字号太小"，按本页正文 14px 补齐）、格间 1px 竖线；未选中 `#9c9c9c`、hover `#d6d6d6`，选中整格铺 `#eeeeee` + 字 `#111`。真 radio 仍留在 `<label>` 里（键盘与语义不变），只是用 `clip` 藏起来；`syncUniSeg()` 在 change 时把 `is-on` 刷到选中格。内距用 9px（印前是 6px）——「统一高度」四个汉字用 6px 会贴边。`readMode()`、`panelCfg.mode` 与三个 jsx 未动）
+v5.7：2026-12-08（**新增第四页签「换位置」**：雪糕给了 `jiaobenmax/jsx/p092_SwapObjects.jsx`（Sergey Osokin 的 SwapObjects v0.2，MIT），要求接进面板。做成 `jsx/swap_objects_panel.jsx` 的 `ZW_swapObjectsRun(panelCfg)`，参数 6 个全部从面板来（X 轴 / Y 轴 / 参考点 0~8 / 几何或可视外框 / 交换图层顺序 / 带不透明度蒙版），缺省与老脚本一致：X、Y、顺序都开，参考点居中，几何外框，蒙版关。交换几何、9 宫格位移公式、群组可视外框递归、剪切群组取剪切路径、Action 生成与 `moveObjectViaAction` 均照原脚本搬过来，只做两处改动：①把 `catch(err){}` 吞异常改成 `return false`，锁定的对象会明确报「位置没有换成功」而不是假装完成；②交换完 `app.selection = [A, B]` 保持选中，便于换回来。面板侧新增 `.refgrid` 3×3 参考点（格 22px、选中格 `#eeeeee` + 小方块 `#111`，默认居中 `swapRef4`）、`.seg` 复用作「几何 / 可视」两格、两个轴复选框 + 顺序 + 蒙版复选框、按钮「交换位置」；`runner.js` 超时给到 90s（动作路径慢）。安装脚本校验从 8 个文件升到 9 个；测试新增 15 条（面板 4 页签、6 个参数、9 宫格、jsx 语法、真实位移、只换 X / 只换 Y、全不勾、锁定、未选中）
+v5.8：2026-12-08（**新增第五页签「扩展」**：雪糕「这个加一个扩展的功能，你看下印前检查的那个卡刚才加的」，即 v12.75 的「卡扩展」。照搬它绕路的理由与做法：JSX **没有** expand 接口，`Expand3` 又会弹模态框，所以运行时生成临时 `.aia`（`/internalName (ai_plugin_expand)`、`/showDialog 0`、4 个参数键 0/1/1/0 = 对象关、填充开、描边开、渐变网格关）→ `app.loadAction` → `app.doScript`，跑完 `unloadAction` 并删临时文件。验证同印前：`pathItems`/`compoundPathItems` 长度变化 + 首个目标成死引用，双判都不过就报「扩展没有生效」，绝不假装成功。面板侧做成**两段式**：点「扩选中 / 扩全部」先 `dryRun:true` 只数不动（`scope:"both"` 一次报两个范围，切进本页时刷新），数量进红调确认条「描边宽度永久消失、不可撤销」，确认后才 `dryRun:false` 真扩，`runner` 的 `onDone` 因此多带一个 `parsed` 参数；两个键**上下排**（雪糕 2026-12-08 "不要并排了"，`.btn-duo` 改 `flex-direction: column`，各占满整行）。范围与印前一致：跳过参考线 / 剪切蒙版 / 复合路径组件 / 锁定隐藏 / 文字位图。安装脚本 9 → 10 个文件；测试新增 10 条（页签、确认流程、jsx 语法与动作文本、干跑 both/sel/锁定、真扩后路径数 3→9、无效果假成功拦截、无文档）  
 
 ## 目录结构
 
@@ -75,19 +81,23 @@ js/runner.js                     面板逻辑（共用；v2.9 起 setStatus 支�
 jsx/barcode_generator_panel.jsx  「物流码」Illustrator 端逻辑（ZW_barcodeGeneratorRun）
 jsx/barcode_ean_panel.jsx         「条码」Illustrator 端逻辑（ZW_barcodeEanRun，v4.1 新增）
 jsx/organize_images.jsx          「整理图片」Illustrator 端逻辑（ZW_organizeImagesRun）
-panels/panel.html                合并后的唯一界面（页签 + 三个 pane）
+jsx/swap_objects_panel.jsx        「换位置」Illustrator 端逻辑（ZW_swapObjectsRun，v5.7 新增）
+jsx/expand_paths_panel.jsx        「扩展」Illustrator 端逻辑（ZW_expandPathsRun，v5.8 新增）
+panels/panel.html                合并后的唯一界面（页签 + 五个 pane）
 tests/barcode-verify.js          自检（【开发用，不随包分发】）
 windows一键安装.bat               安装：复制 5 个目录到 CEP + 开 PlayerDebugMode
 windows一键卸载.bat               卸载：删掉 CEP 里的扩展目录
 ```
 
-## 两个 jsx 的调用形态（别写错）
+## 四个 jsx 的调用形态（别写错）
 
 | jsx                         | 入口                                 | 面板调用方式                                    |
 | --------------------------- | ---------------------------------- | ----------------------------------------- |
 | barcode_generator_panel.jsx | `ZW_barcodeGeneratorRun(panelCfg)` | `runZWFunction(...)`，返回 `ZW1\|数量\|失败\|文案` |
 | barcode_ean_panel.jsx       | `ZW_barcodeEanRun(panelCfg)`       | `runZWFunction(...)`，同样回协议；单次生成 1 个条码 |
 | organize_images.jsx         | `ZW_organizeImagesRun(panelCfg)`   | `runZWFunction(...)`，v2.9 起同样回协议          |
+| swap_objects_panel.jsx      | `ZW_swapObjectsRun(panelCfg)`      | `runZWFunction(...)`，v5.7 起同样回协议；成功固定回 2 个 |
+| expand_paths_panel.jsx      | `ZW_expandPathsRun(panelCfg)`      | `runZWFunction(...)`，v5.8 起；`dryRun:true` 只数不动，`scope:"both"` 一次报两个范围 |
 
 ⚠ v2.9 之前 `organize_images.jsx` 是 `(function(){})()` 自执行、由 `runZWScript` 纯 `evalFile` 调用，  
 **收不到任何参数**；要让「每行数量」可调就必须改成具名函数 —— 别再退回自执行写法。
@@ -106,7 +116,7 @@ v3.6~v3.8 那三轮集成的源码与二进制已移入 `其他资料文件/_tra
 1. 把 `CSXS` / `css` / `js` / `jsx` / `panels` 五个目录清空重铺到  
    `%APPDATA%\Adobe\CEP\extensions\wuliuma\`  
    （先删后copy —— 改名或删掉的文件不会残留在旧副本里）；
-2. 逐个校验 8 个落地文件，缺一个就报 `FAILED` 并打排查提示；
+2. 逐个校验 10 个落地文件，缺一个就报 `FAILED` 并打排查提示；
 3. 给 `HKCU\Software\Adobe\CSXS.9` ~ `CSXS.16` 写 `PlayerDebugMode=1`（未签名扩展必需）。  
    这一步写不进去只报 WARN、不影响文件，可右键「以管理员身份运行」重试。
 

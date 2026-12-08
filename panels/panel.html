@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <title>物流码</title>
-    <link rel="stylesheet" href="../css/panel.css?v=5.6">
+    <link rel="stylesheet" href="../css/panel.css?v=5.8">
 </head>
 <body>
     <div class="wrap">
@@ -16,7 +16,9 @@
             <button class="tab is-on" id="tabBarcode" onclick="switchTab('barcode')">物流码</button>
             <button class="tab" id="tabEan" onclick="switchTab('ean')">条码</button>
             <button class="tab" id="tabOrganize" onclick="switchTab('organize')">整理图片</button>
-            <span class="ver">v5.6</span>
+            <button class="tab" id="tabSwap" onclick="switchTab('swap')">换位置</button>
+            <button class="tab" id="tabExpand" onclick="switchTab('expand')">扩展</button>
+            <span class="ver">v5.8</span>
         </aside>
 
         <div class="panes">
@@ -101,11 +103,79 @@ BJ1023213B</textarea>
             <p id="statusOrganize" class="status">就绪。</p>
             <button class="panel-action" id="btnOrganize" onclick="organizeImages()">一键整理图片</button>
         </section>
+
+        <!-- v5.7 (2026-12-08): 第四页签「换位置」—— 选中两个对象互换位置。
+             逻辑来自 SwapObjects.jsx v0.2 (Sergey Osokin, MIT)，见 jsx/swap_objects_panel.jsx。 -->
+        <section class="pane pane-off" id="paneSwap">
+            <div class="check-inline">
+                <label class="check-row"><input id="swapX" type="checkbox" checked><span>X 轴</span></label>
+                <label class="check-row"><input id="swapY" type="checkbox" checked><span>Y 轴</span></label>
+            </div>
+            <!-- 9 宫格参考点：左上 / 上 / 右上 / 左 / 居中 / 右 / 左下 / 下 / 右下，默认居中 -->
+            <label class="block-label">参考点</label>
+            <div class="refgrid" id="swapRefGrid">
+                <label class="ref-cell" id="refCell0">
+                    <input type="radio" name="swapRef" id="swapRef0"><span class="ref-dot"></span></label>
+                <label class="ref-cell" id="refCell1">
+                    <input type="radio" name="swapRef" id="swapRef1"><span class="ref-dot"></span></label>
+                <label class="ref-cell" id="refCell2">
+                    <input type="radio" name="swapRef" id="swapRef2"><span class="ref-dot"></span></label>
+                <label class="ref-cell" id="refCell3">
+                    <input type="radio" name="swapRef" id="swapRef3"><span class="ref-dot"></span></label>
+                <label class="ref-cell is-on" id="refCell4">
+                    <input type="radio" name="swapRef" id="swapRef4" checked><span class="ref-dot"></span></label>
+                <label class="ref-cell" id="refCell5">
+                    <input type="radio" name="swapRef" id="swapRef5"><span class="ref-dot"></span></label>
+                <label class="ref-cell" id="refCell6">
+                    <input type="radio" name="swapRef" id="swapRef6"><span class="ref-dot"></span></label>
+                <label class="ref-cell" id="refCell7">
+                    <input type="radio" name="swapRef" id="swapRef7"><span class="ref-dot"></span></label>
+                <label class="ref-cell" id="refCell8">
+                    <input type="radio" name="swapRef" id="swapRef8"><span class="ref-dot"></span></label>
+            </div>
+            <label class="block-label">对象尺寸</label>
+            <div class="seg" id="swapBoundsSeg">
+                <label class="seg-item is-on" id="segGeo">
+                    <input type="radio" name="swapBounds" id="swapBoundsGeo" checked><span>几何</span>
+                </label>
+                <label class="seg-item" id="segVis">
+                    <input type="radio" name="swapBounds" id="swapBoundsVis"><span>可视（含描边）</span>
+                </label>
+            </div>
+            <div class="check-inline">
+                <label class="check-row"><input id="swapOrder" type="checkbox" checked><span>交换图层内顺序</span></label>
+            </div>
+            <div class="check-inline">
+                <label class="check-row"><input id="swapOpa" type="checkbox"><span>对象带不透明度蒙版</span></label>
+            </div>
+            <p class="hint-line">选中两个对象后运行，两者按参考点对齐互换。<br>不透明度蒙版勾上会改用动作移动（能带走蒙版，但慢一些）。</p>
+            <p id="statusSwap" class="status">就绪。</p>
+            <button class="panel-action" id="btnSwap" onclick="swapObjects()">交换位置</button>
+        </section>
+
+        <!-- v5.8 (2026-12-08): 第五页签「扩展」—— 对象 → 扩展（只扩填充 + 描边）。
+             做法照印前检查 v12.75 那张卡：运行时生成临时动作走 ai_plugin_expand，
+             因为 JSX 没有 expand 接口、Expand3 又会弹模态框。 -->
+        <section class="pane pane-off" id="paneExpand">
+            <p class="hint-line">只扩「填充 + 描边」，不碰投影/发光这类活效果；扩展不可撤销，先存盘。</p>
+            <p id="statusExpand" class="status">就绪。</p>
+            <div class="btn-duo">
+                <button class="panel-action btn-2nd" id="btnExpandSel" onclick="askExpand('sel')">扩选中</button>
+                <button class="panel-action btn-danger" id="btnExpandAll" onclick="askExpand('all')">扩全部</button>
+            </div>
+            <div class="confirm-bar pane-off" id="confirmExpand">
+                <p class="confirm-text" id="confirmExpandText"></p>
+                <div class="btn-duo">
+                    <button class="panel-action btn-2nd" id="btnExpandCancel" onclick="cancelExpand()">取消</button>
+                    <button class="panel-action btn-danger" id="btnExpandGo" onclick="doExpand()">确认扩展</button>
+                </div>
+            </div>
+        </section>
         </div><!-- /.panes -->
 
     </div>
-    <script src="../js/CSInterface.js?v=5.6"></script>
-    <script src="../js/runner.js?v=5.6"></script>
+    <script src="../js/CSInterface.js?v=5.8"></script>
+    <script src="../js/runner.js?v=5.8"></script>
     <script>
         // v2.9: 合并面板的内联脚本。两段业务各自套上自己的 statusId —— 两个页签的 #status 不是同一个节点。
         // 默认值 5 与 jsx/organize_images.jsx 里的 DEFAULT_PER_ROW 保持一致(两边都兜底, 面板传空也不会跑飞)。
@@ -117,14 +187,19 @@ BJ1023213B</textarea>
         var GAP_MIN = 0;
         var GAP_MAX = 50;
 
-        // v4.2: 三个页签（物流码 / 条码 / 整理图片）；沿用表驱动写法（纯 class 切换、零重渲染）。
+        // v5.8: 五个页签（物流码 / 条码 / 整理图片 / 换位置 / 扩展）；沿用表驱动写法（纯 class 切换、零重渲染）。
         function switchTab(which) {
-            var tabs = { barcode: "tabBarcode", ean: "tabEan", organize: "tabOrganize" };
-            var panes = { barcode: "paneBarcode", ean: "paneEan", organize: "paneOrganize" };
+            var tabs = { barcode: "tabBarcode", ean: "tabEan", organize: "tabOrganize", swap: "tabSwap", expand: "tabExpand" };
+            var panes = { barcode: "paneBarcode", ean: "paneEan", organize: "paneOrganize", swap: "paneSwap", expand: "paneExpand" };
             Object.keys(tabs).forEach(function (k) {
                 document.getElementById(tabs[k]).className = "tab" + (k === which ? " is-on" : "");
                 document.getElementById(panes[k]).className = "pane" + (k === which ? "" : " pane-off");
             });
+            // 切到扩展页时顺手刷一次数量（只读探针，不动对象），别的页签不打扰
+            if (which === "expand") {
+                cancelExpand();
+                refreshExpandScope();
+            }
         }
 
         function readMaxPerRow() {
@@ -370,6 +445,151 @@ BJ1023213B</textarea>
                 statusId: "statusOrganize",
                 runningText: "正在整理图片...",
                 doneText: "整理完成。"
+            });
+        }
+
+        // ===== v5.7: 第四页签「换位置」 =====
+        // 9 宫格参考点：真 radio 藏起来，选中态靠 is-on 铺到格子上（与 .seg 同一套做法）
+        var REF_MAX = 8;
+        var REF_DEFAULT = 4;   // 居中，与 jsx 里的 DEFAULT_REF 一致
+
+        function syncSwapRef() {
+            for (var i = 0; i <= REF_MAX; i++) {
+                var cell = document.getElementById("refCell" + i);
+                var rb = document.getElementById("swapRef" + i);
+                if (!cell || !rb) continue;
+                cell.className = "ref-cell" + (rb.checked ? " is-on" : "");
+            }
+        }
+
+        function bindSwapRef() {
+            for (var i = 0; i <= REF_MAX; i++) {
+                var rb = document.getElementById("swapRef" + i);
+                if (rb) rb.onchange = syncSwapRef;
+            }
+            syncSwapRef();
+        }
+
+        function readSwapRef() {
+            for (var i = 0; i <= REF_MAX; i++) {
+                var rb = document.getElementById("swapRef" + i);
+                if (rb && rb.checked) return i;
+            }
+            return REF_DEFAULT;
+        }
+
+        // 对象尺寸：几何 / 可视（含描边与效果），同样是分段控件
+        function syncSwapBounds() {
+            var geo = document.getElementById("swapBoundsGeo");
+            var vis = document.getElementById("swapBoundsVis");
+            var segGeo = document.getElementById("segGeo");
+            var segVis = document.getElementById("segVis");
+            if (!geo || !vis || !segGeo || !segVis) return;
+            segGeo.className = "seg-item" + (geo.checked ? " is-on" : "");
+            segVis.className = "seg-item" + (vis.checked ? " is-on" : "");
+        }
+
+        function bindSwapBounds() {
+            var geo = document.getElementById("swapBoundsGeo");
+            var vis = document.getElementById("swapBoundsVis");
+            if (geo) geo.onchange = syncSwapBounds;
+            if (vis) vis.onchange = syncSwapBounds;
+            syncSwapBounds();
+        }
+
+        function readSwapBounds() {
+            var vis = document.getElementById("swapBoundsVis");
+            return (vis && vis.checked) ? "vis" : "geo";
+        }
+
+        function swapObjects() {
+            runZWFunction("swap_objects_panel.jsx", "ZW_swapObjectsRun", {
+                swapX: document.getElementById("swapX").checked,
+                swapY: document.getElementById("swapY").checked,
+                swapOrder: document.getElementById("swapOrder").checked,
+                useOpaMask: document.getElementById("swapOpa").checked,
+                refPoint: readSwapRef(),
+                boundsMode: readSwapBounds()
+            }, {
+                button: document.getElementById("btnSwap"),
+                statusId: "statusSwap",
+                runningText: "正在交换位置...",
+                doneText: "交换完成。",
+                // 带不透明度蒙版要生成并执行动作，比平移慢；给足时间，别误报超时
+                timeout: 90000
+            });
+        }
+
+        bindSwapRef();
+        bindSwapBounds();
+
+        // ===== v5.8: 第五页签「扩展」 =====
+        // 破坏性操作 → 两段式：先只读探针数个数，放进确认条；确认后才真扩。
+        var expandPending = "";   // "sel" / "all"
+
+        function showExpandBar(scope, n) {
+            expandPending = scope;
+            var bar = document.getElementById("confirmExpand");
+            var txt = document.getElementById("confirmExpandText");
+            if (!bar || !txt) return;
+            txt.textContent = "将扩展 " + n + " 个" + (scope === "sel" ? "选中" : "") +
+                "路径：描边宽度会永久消失，不可撤销。";
+            bar.className = "confirm-bar";
+        }
+
+        function cancelExpand() {
+            expandPending = "";
+            var bar = document.getElementById("confirmExpand");
+            if (bar) bar.className = "confirm-bar pane-off";
+        }
+
+        // 切进本页时刷一次数量：一次调用把「全部 / 选中」都数出来（dryRun，不动任何对象）
+        function refreshExpandScope() {
+            runZWFunction("expand_paths_panel.jsx", "ZW_expandPathsRun", {
+                scope: "both",
+                dryRun: true
+            }, {
+                statusId: "statusExpand",
+                runningText: "正在统计可扩展的路径...",
+                timeout: 60000
+            });
+        }
+
+        function askExpand(scope) {
+            cancelExpand();
+            runZWFunction("expand_paths_panel.jsx", "ZW_expandPathsRun", {
+                scope: scope,
+                dryRun: true
+            }, {
+                button: document.getElementById(scope === "sel" ? "btnExpandSel" : "btnExpandAll"),
+                statusId: "statusExpand",
+                runningText: "正在统计可扩展的路径...",
+                timeout: 60000,
+                onDone: function (text, parsed) {
+                    // 0 个或没文档：runner 已经把原因写进状态行并标红，这里不再弹确认条
+                    if (!parsed || parsed.error) return;
+                    if (typeof parsed.count === "number" && parsed.count > 0) {
+                        showExpandBar(scope, parsed.count);
+                    }
+                }
+            });
+        }
+
+        function doExpand() {
+            var scope = expandPending;
+            cancelExpand();
+            if (!scope) return;
+            var isSel = scope === "sel";
+            runZWFunction("expand_paths_panel.jsx", "ZW_expandPathsRun", {
+                scope: scope,
+                dryRun: false
+            }, {
+                button: document.getElementById(isSel ? "btnExpandSel" : "btnExpandAll"),
+                statusId: "statusExpand",
+                runningText: isSel ? "正在扩展选中路径..." : "正在扩展全部路径...",
+                doneText: "扩展完成。",
+                // 大稿上动作执行慢，给足 3 分钟，别误报超时
+                timeout: 180000
             });
         }
     </script>

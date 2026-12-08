@@ -157,7 +157,7 @@
             // v2.3: 业务失败由 jsx 通过结果协议标记; 传输层失败由调用方传 isError。
             var parsed = parseResult(rawText === undefined || rawText === null ? "" : String(rawText));
             setStatus(withTotal(parsed, options), isError || parsed.error, options.statusId);
-            if (typeof options.onDone === "function") options.onDone(parsed.text);
+            if (typeof options.onDone === "function") options.onDone(parsed.text, parsed);
         }
 
         // v2.3: 超时兜底——回调不返回时解除锁定并给出提示(用 finished 守卫,

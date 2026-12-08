@@ -43,9 +43,13 @@ if not exist "%DEST%\js\runner.js"                      set "FAIL=1"
 if not exist "%DEST%\jsx\barcode_generator_panel.jsx"   set "FAIL=1"
 if not exist "%DEST%\jsx\barcode_ean_panel.jsx"         set "FAIL=1"
 if not exist "%DEST%\jsx\organize_images.jsx"           set "FAIL=1"
+rem v5.7: fourth tab "swap objects" (adapted from SwapObjects.jsx, MIT)
+if not exist "%DEST%\jsx\swap_objects_panel.jsx"        set "FAIL=1"
+rem v5.8: fifth tab "expand" (Object > Expand, fill + stroke only)
+if not exist "%DEST%\jsx\expand_paths_panel.jsx"        set "FAIL=1"
 if not exist "%DEST%\panels\panel.html"                 set "FAIL=1"
 if defined FAIL echo       FAILED - see TROUBLESHOOTING below.
-if not defined FAIL echo       OK - 8 files copied.
+if not defined FAIL echo       OK - 10 files copied.
 
 echo.
 echo [2/3] Enable CEP debug mode (required for unsigned extensions)
