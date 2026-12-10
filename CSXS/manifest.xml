@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <ExtensionManifest Version="7.0"
     ExtensionBundleId="chajian"
-    ExtensionBundleVersion="6.2.0"
+    ExtensionBundleVersion="6.3.0"
     ExtensionBundleName="chajian"
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
 
@@ -49,7 +49,7 @@
          BundleId / BundleName / Extension Id 全部跟到 chajian(.combo), 菜单名「物流码」→「插件」,
          CEP 部署目录 extensions\wuliuma → extensions\chajian, GitHub 仓库同名 chajian。 -->
     <ExtensionList>
-        <Extension Id="chajian.combo" Version="6.2.0" />
+        <Extension Id="chajian.combo" Version="6.3.0" />
     </ExtensionList>
 
     <ExecutionEnvironment>

@@ -226,11 +226,10 @@ function ZW_swapObjectsRun(panelCfg) {
         }
     }
 
-    // ===== v6.2: 交换的同时转曲 / 嵌图（只处理选中的两个对象）=====
-    var prep = { text: 0, textFail: 0, img: 0, imgFail: 0 };
+    // v6.3: 交换的同时转曲 / 嵌图（只处理选中的两个对象，直接用前面存下的引用）
+    var prep = { text: 0, textFail: 0, img: 0, imgFail: 0, reason: "" };
     if (swapOutline || swapEmbed) {
-        try { app.selection = [dataA.obj, dataB.obj]; } catch (ePreSel) { }
-        prep = prepSelection(swapOutline, swapEmbed);
+        prep = prepSelection([dataA.obj, dataB.obj], swapOutline, swapEmbed);
     }
 
     // 换完保持选中（原脚本在 win.onClose 里也是这么做的）
@@ -247,10 +246,17 @@ function ZW_swapObjectsRun(panelCfg) {
     if (swapOrder) tail += "，图层顺序已交换";
     if (styleCopied.length) tail += "，已吸取" + styleCopied.join("/");
     if (styleFailed.length) tail += "，" + styleFailed.join("/") + "没吸取成功（对象类型不支持）";
-    if (prep.text) tail += "，已转曲 " + prep.text + " 个文字";
-    if (prep.img) tail += "，已嵌入 " + prep.img + " 张图";
+    if (swapOutline) {
+        if (prep.text) tail += "，已转曲 " + prep.text + " 个文字";
+        else if (!prep.textFail) tail += "，选中里没有文字（可能已经转曲）";
+    }
+    if (swapEmbed) {
+        if (prep.img) tail += "，已嵌入 " + prep.img + " 张图";
+        else if (!prep.imgFail) tail += "，选中里没有链接图";
+    }
     if (prep.textFail || prep.imgFail) {
-        tail += "，有 " + (prep.textFail + prep.imgFail) + " 个对象没处理成功（锁定/隐藏/链接丢失）";
+        tail += "，" + (prep.textFail + prep.imgFail) + " 项没成功";
+        if (prep.reason) tail += "（" + prep.reason + "）";
     }
     tail += "。";
 
@@ -281,20 +287,24 @@ function ZW_swapObjectsRun(panelCfg) {
         }
     }
 
-    // v6.2: 只处理当前选中的对象（群组递归）—— 文字转曲 / 链接图嵌入
-    function prepSelection(doOutline, doEmbed) {
-        var res = { text: 0, textFail: 0, img: 0, imgFail: 0 };
-        var roots = app.selection || [];
+    // v6.3: 只处理传进来的对象（群组递归）—— 文字转曲 / 链接图嵌入。
+    //   不再读 app.selection：位置换完后引用可能已失效，直接吃前面存下的对象最稳。
+    function prepSelection(roots, doOutline, doEmbed) {
+        var res = { text: 0, textFail: 0, img: 0, imgFail: 0, reason: "" };
         var texts = [], placed = [];
 
-        collect(roots);
-        for (var i = 0; i < texts.length; i++) {
-            if (!doOutline) break;
-            try { texts[i].createOutline(); res.text++; } catch (eT) { res.textFail++; }
+        collect(roots || []);
+        if (doOutline) {
+            for (var i = 0; i < texts.length; i++) {
+                try { texts[i].createOutline(); res.text++; }
+                catch (eT) { res.textFail++; if (!res.reason) res.reason = errText(eT); }
+            }
         }
-        for (var j = 0; j < placed.length; j++) {
-            if (!doEmbed) break;
-            try { placed[j].embed(); res.img++; } catch (eI) { res.imgFail++; }
+        if (doEmbed) {
+            for (var j = 0; j < placed.length; j++) {
+                try { placed[j].embed(); res.img++; }
+                catch (eI) { res.imgFail++; if (!res.reason) res.reason = errText(eI); }
+            }
         }
         return res;
 
@@ -304,22 +314,41 @@ function ZW_swapObjectsRun(panelCfg) {
                 try { item = coll[k]; } catch (e0) { continue; }
                 if (!item) continue;
                 try {
-                    if (item.typename === 'TextFrameItem') {
-                        texts.push(item);
-                    } else if (item.typename === 'PlacedItem') {
-                        placed.push(item);
-                    } else if (item.typename === 'GroupItem') {
-                        collect(item.pageItems);
-                    }
+                    if (isTextItem(item)) texts.push(item);
+                    else if (isPlacedItem(item)) placed.push(item);
+                    else if (item.typename === 'GroupItem') collect(item.pageItems);
                 } catch (e1) { }
             }
         }
     }
 
-    // v6.0: 取文字范围（文本框 / 路径文字都支持）
+    function errText(e) {
+        try { return String(e && e.message ? e.message : e); } catch (e0) { return "未知错误"; }
+    }
+
+    // ⚠ 2026-12-10（AI 28.0.0 实测）：文字框的 typename 是 "TextFrame"，
+    //   不是文档里的 "TextFrameItem"。只认旧名 ⇒ 转曲和字符样式永远找不到文字、
+    //   静默什么都不做（用户反馈「点文字转曲没反应」就是这个）。
+    //   现在两种写法都认，再加 textRange + createOutline 双重特征兜底。
+    function isTextItem(item) {
+        try {
+            var tn = item.typename;
+            if (tn === 'TextFrame' || tn === 'TextFrameItem' || tn === 'TextPath') return true;
+            return item.hasOwnProperty('textRange') && item.hasOwnProperty('createOutline');
+        } catch (e) { return false; }
+    }
+
+    function isPlacedItem(item) {
+        try {
+            if (item.typename === 'PlacedItem') return true;
+            return item.hasOwnProperty('embed') && item.hasOwnProperty('file');
+        } catch (e) { return false; }
+    }
+
+    // v6.3: 取文字范围（文本框 / 路径文字都支持）
     function textRangeOf(item) {
         try {
-            if (item && (item.typename === 'TextFrameItem' || item.typename === 'TextPath')) return item.textRange;
+            if (item && isTextItem(item)) return item.textRange;
         } catch (e) { }
         return null;
     }
