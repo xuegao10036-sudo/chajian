@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <title>插件</title>
-    <link rel="stylesheet" href="../css/panel.css?v=5.9">
+    <link rel="stylesheet" href="../css/panel.css?v=6.2">
 </head>
 <body>
     <div class="wrap">
@@ -18,7 +18,9 @@
             <button class="tab" id="tabOrganize" onclick="switchTab('organize')">整理图片</button>
             <button class="tab" id="tabSwap" onclick="switchTab('swap')">换位置</button>
             <button class="tab" id="tabExpand" onclick="switchTab('expand')">扩展</button>
-            <span class="ver">v5.9</span>
+            <!-- v6.1: 设置按钮挂在版本号上面（参考印前检查的齿轮位置） -->
+            <button class="tab-set" id="btnSet" type="button" title="设置" aria-label="设置" onclick="openSettings()"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M19.14 12.94a7.07 7.07 0 0 0 .06-.94 7.07 7.07 0 0 0-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.03 7.03 0 0 0-1.63-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.59.24-1.13.56-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.72 8.84a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.62-.06.94s.02.63.06.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.3.6.22l2.39-.96c.5.38 1.04.7 1.63.94l.36 2.54c.04.24.25.42.5.42h3.84c.25 0 .46-.18.5-.42l.36-2.54c.59-.24 1.13-.56 1.63-.94l2.39.96c.22.08.47 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z" fill="currentColor"/></svg></button>
+            <span class="ver">v6.2</span>
         </aside>
 
         <div class="panes">
@@ -113,6 +115,7 @@ BJ1023213B</textarea>
             </div>
             <!-- 9 宫格参考点：左上 / 上 / 右上 / 左 / 居中 / 右 / 左下 / 下 / 右下，默认居中 -->
             <label class="block-label">参考点</label>
+            <div class="ref-row">
             <div class="refgrid" id="swapRefGrid">
                 <label class="ref-cell" id="refCell0">
                     <input type="radio" name="swapRef" id="swapRef0"><span class="ref-dot"></span></label>
@@ -133,6 +136,8 @@ BJ1023213B</textarea>
                 <label class="ref-cell" id="refCell8">
                     <input type="radio" name="swapRef" id="swapRef8"><span class="ref-dot"></span></label>
             </div>
+                <span class="ref-name" id="swapRefName">居中</span>
+            </div>
             <label class="block-label">对象尺寸</label>
             <div class="seg" id="swapBoundsSeg">
                 <label class="seg-item is-on" id="segGeo">
@@ -143,7 +148,7 @@ BJ1023213B</textarea>
                 </label>
             </div>
             <!-- v5.9: 尺寸匹配（参考 Gemini 换版权方案）—— 交换前先让「另一个」按基准等比缩放 -->
-            <label class="block-label">尺寸匹配（另一个对象缩放）</label>
+            <label class="block-label">尺寸匹配<span class="label-note">另一个对象缩放</span></label>
             <div class="seg" id="swapScaleSeg">
                 <label class="seg-item is-on" id="segScaleNone">
                     <input type="radio" name="swapScale" id="swapScaleNone" checked><span>不缩放</span>
@@ -158,7 +163,7 @@ BJ1023213B</textarea>
                     <input type="radio" name="swapScale" id="swapScaleFit"><span>等比不超出</span>
                 </label>
             </div>
-            <label class="block-label">基准（尺寸匹配时以谁为准）</label>
+            <label class="block-label">基准<span class="label-note">尺寸匹配时以谁为准</span></label>
             <div class="seg" id="swapBaseSeg">
                 <label class="seg-item" id="segBaseFirst">
                     <input type="radio" name="swapBase" id="swapBaseFirst"><span>第一个</span>
@@ -168,12 +173,22 @@ BJ1023213B</textarea>
                 </label>
             </div>
             <div class="check-inline">
-                <label class="check-row"><input id="swapOrder" type="checkbox" checked><span>交换图层内顺序</span></label>
+                <label class="check-row"><input id="swapOrder" type="checkbox" checked><span>图层顺序</span></label>
+                <label class="check-row"><input id="swapOpa" type="checkbox"><span>不透明度蒙版</span></label>
             </div>
+            <!-- v6.0: 交换的同时吸取属性（照 Illustrator 吸管的三个勾）；方向固定「基准 → 另一个」 -->
+            <label class="block-label">吸取属性<span class="label-note">从基准取，给另一个</span></label>
             <div class="check-inline">
-                <label class="check-row"><input id="swapOpa" type="checkbox"><span>对象带不透明度蒙版</span></label>
+                <label class="check-row"><input id="takeAppearance" type="checkbox"><span>外观</span></label>
+                <label class="check-row"><input id="takeChar" type="checkbox"><span>字符样式</span></label>
+                <label class="check-row"><input id="takePara" type="checkbox"><span>段落样式</span></label>
             </div>
-            <p class="hint-line">选中两个对象后运行，两者按参考点对齐互换。<br>尺寸匹配打开时，先把「另一个」按基准等比缩放再换位（换版权常用：右侧匹配左侧）。<br>不透明度蒙版勾上会改用动作移动（能带走蒙版，但慢一些）。</p>
+            <!-- v6.2: 点「交换位置」时顺手做掉印前两件事；只处理选中的这两个对象（群组里也递归） -->
+            <label class="block-label">交换时同时<span class="label-note">只处理选中的两个对象</span></label>
+            <div class="check-inline">
+                <label class="check-row"><input id="swapOutlineText" type="checkbox" checked><span>文字转曲</span></label>
+                <label class="check-row"><input id="swapEmbedImages" type="checkbox" checked><span>图片嵌入</span></label>
+            </div>
             <p id="statusSwap" class="status">就绪。</p>
             <button class="panel-action" id="btnSwap" onclick="swapObjects()">交换位置</button>
         </section>
@@ -199,8 +214,22 @@ BJ1023213B</textarea>
         </div><!-- /.panes -->
 
     </div>
-    <script src="../js/CSInterface.js?v=5.9"></script>
-    <script src="../js/runner.js?v=5.9"></script>
+
+    <!-- v6.1: 设置弹层 —— 调整六个模块的上下顺序 / 是否显示（草稿式：确认才落盘） -->
+    <div class="set-mask hidden" id="setMask">
+        <div class="set-modal">
+            <p class="set-title">设置</p>
+            <p class="set-sub">勾选 = 显示；↑ ↓ 调整上下顺序。点「确认」才保存。</p>
+            <div class="set-list" id="setList"></div>
+            <div class="set-btns">
+                <button class="set-btn" id="setReset" type="button">重置默认</button>
+                <button class="set-btn" id="setClose" type="button">关闭</button>
+                <button class="set-btn set-ok" id="setOk" type="button">确认</button>
+            </div>
+        </div>
+    </div>
+    <script src="../js/CSInterface.js?v=6.2"></script>
+    <script src="../js/runner.js?v=6.2"></script>
     <script>
         // v2.9: 合并面板的内联脚本。两段业务各自套上自己的 statusId —— 两个页签的 #status 不是同一个节点。
         // 默认值 5 与 jsx/organize_images.jsx 里的 DEFAULT_PER_ROW 保持一致(两边都兜底, 面板传空也不会跑飞)。
@@ -213,7 +242,10 @@ BJ1023213B</textarea>
         var GAP_MAX = 50;
 
         // v5.8: 五个页签（物流码 / 条码 / 整理图片 / 换位置 / 扩展）；沿用表驱动写法（纯 class 切换、零重渲染）。
+        // v6.1: 页签顺序/显隐可以在设置里改，记住当前页用于隐藏后自动跳走。
+        var currentTab = "barcode";
         function switchTab(which) {
+            currentTab = which;
             var tabs = { barcode: "tabBarcode", ean: "tabEan", organize: "tabOrganize", swap: "tabSwap", expand: "tabExpand" };
             var panes = { barcode: "paneBarcode", ean: "paneEan", organize: "paneOrganize", swap: "paneSwap", expand: "paneExpand" };
             Object.keys(tabs).forEach(function (k) {
@@ -225,6 +257,234 @@ BJ1023213B</textarea>
                 cancelExpand();
                 refreshExpandScope();
             }
+        }
+
+        // ===== v6.1: 设置（模块上下顺序 / 是否显示）=====
+        // 参考印前检查的设置弹层：草稿式，点「确认」才落盘，点「关闭」整体放弃。
+        var MODULES = [
+            { k: "barcode",  n: "物流码",   tab: "tabBarcode",  pane: "paneBarcode" },
+            { k: "ean",      n: "条码",     tab: "tabEan",      pane: "paneEan" },
+            { k: "organize", n: "整理图片", tab: "tabOrganize", pane: "paneOrganize" },
+            { k: "swap",     n: "换位置",   tab: "tabSwap",     pane: "paneSwap" },
+            { k: "expand",   n: "扩展",     tab: "tabExpand",   pane: "paneExpand" }
+        ];
+        var TAB_KEY = "chajian.tabs.v1";
+
+        function defaultTabState() {
+            var order = [], i;
+            for (i = 0; i < MODULES.length; i++) order.push(MODULES[i].k);
+            return { order: order, off: [] };
+        }
+
+        function moduleByKey(k) {
+            for (var i = 0; i < MODULES.length; i++) {
+                if (MODULES[i].k === k) return MODULES[i];
+            }
+            return null;
+        }
+
+        // 读存档：只认已知模块，缺的补回默认顺序，重复/非法的一律丢掉
+        function loadTabState() {
+            var st = defaultTabState(), i, raw, obj, order, off, k;
+            try {
+                raw = localStorage.getItem(TAB_KEY);
+                if (raw) {
+                    obj = JSON.parse(raw);
+                    if (obj && obj.order instanceof Array) {
+                        order = [];
+                        for (i = 0; i < obj.order.length; i++) {
+                            k = obj.order[i];
+                            if (moduleByKey(k) && order.indexOf(k) < 0) order.push(k);
+                        }
+                        for (i = 0; i < MODULES.length; i++) {
+                            if (order.indexOf(MODULES[i].k) < 0) order.push(MODULES[i].k);
+                        }
+                        st.order = order;
+                    }
+                    if (obj && obj.off instanceof Array) {
+                        off = [];
+                        for (i = 0; i < obj.off.length; i++) {
+                            k = obj.off[i];
+                            if (moduleByKey(k) && off.indexOf(k) < 0) off.push(k);
+                        }
+                        st.off = off;
+                    }
+                }
+            } catch (e) { }
+            // 全关会让面板空掉（设置还进得去但没内容），兜底至少留一个
+            if (st.order.length - st.off.length < 1) st.off = [];
+            return st;
+        }
+
+        var tabState = loadTabState();
+
+        function isTabOff(k) { return tabState.off.indexOf(k) >= 0; }
+
+        function firstOnTab() {
+            for (var i = 0; i < tabState.order.length; i++) {
+                if (!isTabOff(tabState.order[i])) return tabState.order[i];
+            }
+            return "barcode";
+        }
+
+        function saveTabState() {
+            try { localStorage.setItem(TAB_KEY, JSON.stringify(tabState)); } catch (e) { }
+        }
+
+        // 按存档重排页签按钮（插到齿轮前），再隐藏关掉的模块；当前页被关掉就自动跳到第一个可见页
+        function applyTabLayout() {
+            var bar = document.querySelector(".tabbar"), gear = document.getElementById("btnSet");
+            var i, m, el;
+            for (i = 0; i < tabState.order.length; i++) {
+                m = moduleByKey(tabState.order[i]);
+                el = m ? document.getElementById(m.tab) : null;
+                if (el && gear) bar.insertBefore(el, gear);
+            }
+            for (i = 0; i < MODULES.length; i++) {
+                el = document.getElementById(MODULES[i].tab);
+                if (el) el.style.display = isTabOff(MODULES[i].k) ? "none" : "";
+            }
+            if (isTabOff(currentTab)) switchTab(firstOnTab());
+        }
+
+        // 设置弹层用草稿：改动只落在 setDraft，确认才写回 tabState
+        var setDraft = null;
+
+        function openSettings() {
+            setDraft = { order: tabState.order.slice(), off: tabState.off.slice() };
+            drawSetRows();
+            document.getElementById("setMask").className = "set-mask";
+        }
+
+        function drawSetRows() {
+            var list = document.getElementById("setList");
+            if (!list || !setDraft) return;
+            var h = "", i, m, k, on;
+            for (i = 0; i < setDraft.order.length; i++) {
+                k = setDraft.order[i];
+                m = moduleByKey(k);
+                if (!m) continue;
+                on = setDraft.off.indexOf(k) < 0;
+                h += '<div class="set-row' + (i === setDragPos ? " dragging" : "") + '">'
+                    + '<label class="set-check"><input type="checkbox" data-k="' + k + '"' + (on ? " checked" : "") + '><span>' + m.n + '</span></label>'
+                    + '<span class="set-grip" data-grip="' + i + '" title="按住拖动，调整上下顺序"></span>'
+                    + '</div>';
+            }
+            list.innerHTML = h;
+
+            var boxes = list.querySelectorAll("input[data-k]");
+            for (i = 0; i < boxes.length; i++) {
+                boxes[i].onchange = function () {
+                    var key = this.getAttribute("data-k"), at = setDraft.off.indexOf(key);
+                    // 至少留一个模块可见 —— 否则空面板里只剩齿轮
+                    if (!this.checked && setDraft.order.length - setDraft.off.length <= 1) {
+                        this.checked = true;
+                        return;
+                    }
+                    if (this.checked) {
+                        if (at >= 0) setDraft.off.splice(at, 1);
+                    } else if (at < 0) {
+                        setDraft.off.push(key);
+                    }
+                };
+            }
+        }
+
+        // v6.1.1: 上下移动改成印前检查那种「圆点抓手」拖动 —— 按住抓手上下移，实时换位。
+        var setDragPos = -1, setDragMove = null, setDragUp = null;
+
+        function orderMove(o, from, to) {
+            var a = o.slice(0);
+            if (from < 0 || from >= a.length || to < 0 || to >= a.length || from === to) return a;
+            var v = a.splice(from, 1)[0];
+            a.splice(to, 0, v);
+            return a;
+        }
+
+        // 光标 y 落在第几个插入位（按各行中线判）
+        function setPosFromY(list, y) {
+            var rs = list && list.children, n = rs ? rs.length : 0, i, r;
+            if (!n || !rs[0] || typeof rs[0].getBoundingClientRect !== "function") return -1;
+            for (i = 0; i < n; i++) {
+                r = rs[i].getBoundingClientRect();
+                if (y < r.top + r.height / 2) return i;
+            }
+            return n - 1;
+        }
+
+        function endSetDrag() {
+            if (setDragPos < 0) return;
+            setDragPos = -1;
+            if (setDragMove) { document.removeEventListener("mousemove", setDragMove); setDragMove = null; }
+            if (setDragUp) { document.removeEventListener("mouseup", setDragUp); setDragUp = null; }
+            drawSetRows();
+        }
+
+        function onSetGripDown(e) {
+            var t = e.target;
+            if (!t || !t.getAttribute || t.getAttribute("data-grip") === null) return;
+            var p = parseInt(t.getAttribute("data-grip"), 10);
+            if (!setDraft || isNaN(p) || p < 0 || p >= setDraft.order.length) return;
+            setDragPos = p;
+            drawSetRows();          // 让被拖的那行带上 .dragging
+            e.preventDefault();     // 别顺手选中文字
+            setDragMove = function (ev) {
+                // 按键已全部抬起却还在收 mousemove ⇒ 那次 mouseup 丢了, 就地收尾
+                if (ev && typeof ev.buttons === "number" && ev.buttons === 0) { endSetDrag(); return; }
+                if (setDragPos < 0) return;
+                var to = setPosFromY(document.getElementById("setList"), ev.clientY);
+                if (to < 0 || to >= setDraft.order.length) return;
+                if (to !== setDragPos) {
+                    setDraft.order = orderMove(setDraft.order, setDragPos, to);
+                    setDragPos = to;
+                    drawSetRows();
+                }
+            };
+            setDragUp = function () { endSetDrag(); };
+            document.addEventListener("mousemove", setDragMove);
+            document.addEventListener("mouseup", setDragUp);
+        }
+
+        function closeSettings(commit) {
+            if (commit && setDraft) {
+                tabState = { order: setDraft.order.slice(), off: setDraft.off.slice() };
+                saveTabState();
+                applyTabLayout();
+            }
+            setDraft = null;
+            document.getElementById("setMask").className = "set-mask hidden";
+        }
+
+        function commitSettings() {
+            // 顺序里每个模块必须恰好一次（draw 过程只做交换，正常不会坏；这里再兜一层）
+            if (setDraft) {
+                var ok = setDraft.order.length === MODULES.length, i;
+                for (i = 0; i < MODULES.length && ok; i++) {
+                    if (!moduleByKey(setDraft.order[i])) ok = false;
+                }
+                if (!ok) return;
+            }
+            closeSettings(true);
+        }
+
+        function bindSettings() {
+            var mask = document.getElementById("setMask");
+            var reset = document.getElementById("setReset");
+            var close = document.getElementById("setClose");
+            var ok = document.getElementById("setOk");
+            if (!mask || !reset || !close || !ok) return;
+            reset.onclick = function () {
+                if (!setDraft) return;
+                setDraft = defaultTabState();
+                drawSetRows();
+            };
+            close.onclick = function () { closeSettings(false); };
+            ok.onclick = function () { commitSettings(); };
+            mask.onclick = function (e) { if (e.target === mask) closeSettings(false); };
+            // v6.1.1: 圆点抓手的拖动排序（mousedown 挂在列表容器上，重建行不会丢）
+            var list = document.getElementById("setList");
+            if (list) list.addEventListener("mousedown", onSetGripDown);
+            try { window.addEventListener("blur", endSetDrag); } catch (eBl) { }
         }
 
         function readMaxPerRow() {
@@ -477,6 +737,7 @@ BJ1023213B</textarea>
         // 9 宫格参考点：真 radio 藏起来，选中态靠 is-on 铺到格子上（与 .seg 同一套做法）
         var REF_MAX = 8;
         var REF_DEFAULT = 4;   // 居中，与 jsx 里的 DEFAULT_REF 一致
+        var REF_CN = ["左上", "上", "右上", "左", "居中", "右", "左下", "下", "右下"];
 
         function syncSwapRef() {
             for (var i = 0; i <= REF_MAX; i++) {
@@ -484,6 +745,10 @@ BJ1023213B</textarea>
                 var rb = document.getElementById("swapRef" + i);
                 if (!cell || !rb) continue;
                 cell.className = "ref-cell" + (rb.checked ? " is-on" : "");
+                if (rb.checked) {
+                    var name = document.getElementById("swapRefName");
+                    if (name) name.textContent = REF_CN[i];
+                }
             }
         }
 
@@ -534,6 +799,7 @@ BJ1023213B</textarea>
             ["swapScaleHeight", "segScaleHeight"],
             ["swapScaleFit", "segScaleFit"]
         ];
+        // v5.10: 交换方向三档已按雪糕要求撤掉，恢复 X 轴 / Y 轴 两个复选框
         var BASE_SEG = [
             ["swapBaseFirst", "segBaseFirst"],
             ["swapBaseLeft", "segBaseLeft"]
@@ -548,12 +814,25 @@ BJ1023213B</textarea>
             }
         }
 
-        function bindSegGroup(pairs) {
+        function bindSegGroup(pairs, after) {
             for (var i = 0; i < pairs.length; i++) {
                 var rb = document.getElementById(pairs[i][0]);
-                if (rb) rb.onchange = function () { syncSegGroup(pairs); };
+                if (rb) rb.onchange = function () { syncSegGroup(pairs); if (after) after(); };
             }
             syncSegGroup(pairs);
+            if (after) after();
+        }
+
+        // v5.10: 尺寸匹配为「不缩放」时基准无意义 —— 整段置灰、点不动，省得选了没反应
+        function updateBaseAvailability() {
+            var seg = document.getElementById("swapBaseSeg");
+            if (!seg) return;
+            var on = readSwapScale() !== "none";
+            seg.className = "seg" + (on ? "" : " is-disabled");
+            // 双保险：CEP 里偶发 class 风格没跟上时，行内样式照样把它压灰
+            seg.style.opacity = on ? "" : "0.4";
+            seg.style.pointerEvents = on ? "" : "none";
+            seg.setAttribute("aria-disabled", on ? "false" : "true");
         }
 
         function readSwapScale() {
@@ -577,20 +856,25 @@ BJ1023213B</textarea>
                 refPoint: readSwapRef(),
                 boundsMode: readSwapBounds(),
                 scaleMode: readSwapScale(),
-                baseOn: readSwapBase()
+                baseOn: readSwapBase(),
+                takeAppearance: document.getElementById("takeAppearance").checked,
+                takeCharStyle: document.getElementById("takeChar").checked,
+                takeParaStyle: document.getElementById("takePara").checked,
+                outlineText: document.getElementById("swapOutlineText").checked,
+                embedImages: document.getElementById("swapEmbedImages").checked
             }, {
                 button: document.getElementById("btnSwap"),
                 statusId: "statusSwap",
                 runningText: "正在交换位置...",
                 doneText: "交换完成。",
-                // 带不透明度蒙版要生成并执行动作，比平移慢；给足时间，别误报超时
-                timeout: 90000
+                // 带不透明度蒙版要生成并执行动作；加转曲/嵌图后更慢，给足 3 分钟，别误报超时
+                timeout: 180000
             });
         }
 
         bindSwapRef();
         bindSwapBounds();
-        bindSegGroup(SCALE_SEG);
+        bindSegGroup(SCALE_SEG, updateBaseAvailability);
         bindSegGroup(BASE_SEG);
 
         // ===== v5.8: 第五页签「扩展」 =====
@@ -662,6 +946,10 @@ BJ1023213B</textarea>
                 timeout: 180000
             });
         }
+
+        // v6.1: 启动时按存档重排/隐藏页签，并接上设置弹层
+        bindSettings();
+        applyTabLayout();
     </script>
 </body>
 </html>

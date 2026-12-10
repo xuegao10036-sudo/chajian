@@ -66,6 +66,18 @@ function ZW_swapObjectsRun(panelCfg) {
     if (scaleMode !== "width" && scaleMode !== "height" && scaleMode !== "fit") scaleMode = "none";
     var baseOn = panelCfg.baseOn === "left" ? "left" : "first";
 
+    // v6.0: 交换的同时「吸取属性」——照吸管的三档：外观 / 字符样式 / 段落样式，
+    //   方向固定「基准 → 另一个」（与尺寸匹配 / 换版权一致：右侧匹配左侧）。
+    var takeAppearance = panelCfg.takeAppearance === true;
+    var takeCharStyle = panelCfg.takeCharStyle === true;
+    var takeParaStyle = panelCfg.takeParaStyle === true;
+    var takeAnyStyle = takeAppearance || takeCharStyle || takeParaStyle;
+
+    // v6.2: 点「交换位置」时顺手做印前 —— 选中对象里的文字转曲、链接图嵌入。
+    //   只处理选中的这两个对象（群组里递归），不碰整篇。
+    var swapOutline = panelCfg.outlineText === true;
+    var swapEmbed = panelCfg.embedImages === true;
+
     function zwsResult(count, isError, text) {
         return "ZW1|" + count + "|" + (isError ? 1 : 0) + "|" + text;
     }
@@ -96,8 +108,8 @@ function ZW_swapObjectsRun(panelCfg) {
         return zwsResult(0, true, guideOnly);
     }
 
-    if (!swapX && !swapY && !swapOrder && scaleMode === "none") {
-        var nothing = "X 轴、Y 轴、图层顺序和尺寸匹配都没选，没有可执行的操作。";
+    if (!swapX && !swapY && !swapOrder && scaleMode === "none" && !takeAnyStyle && !swapOutline && !swapEmbed) {
+        var nothing = "X 轴、Y 轴、图层顺序、尺寸匹配、吸取属性、转曲/嵌入都没选，没有可执行的操作。";
         alert(nothing);
         return zwsResult(0, true, nothing);
     }
@@ -105,12 +117,14 @@ function ZW_swapObjectsRun(panelCfg) {
     var dataA = getObjectData(sel[0]);
     var dataB = getObjectData(sel[1]);
 
+    // 基准：默认第一个选中；选了「左侧」就按 X 判，两个左边缘相同（上下摞着）时回落到选中顺序
+    // （尺寸匹配和吸取属性共用同一个基准）
+    var baseIsA = true;
+    if (baseOn === "left" && dataB.gBounds[0] < dataA.gBounds[0]) baseIsA = false;
+
     // ===== v5.9: 尺寸匹配（先缩放，再重取边界）=====
     var scaledPct = 0;
     if (scaleMode !== "none") {
-        // 基准：默认第一个选中；选了「左侧」就按 X 判，两个左边缘相同（上下摞着）时回落到选中顺序
-        var baseIsA = true;
-        if (baseOn === "left" && dataB.gBounds[0] < dataA.gBounds[0]) baseIsA = false;
         var baseData = baseIsA ? dataA : dataB;
         var otherData = baseIsA ? dataB : dataA;
 
@@ -177,23 +191,74 @@ function ZW_swapObjectsRun(panelCfg) {
         } catch (eOrder) { }
     }
 
+    // ===== v6.0: 吸取属性（基准 → 另一个，照吸管的三个勾）=====
+    //   外观走「临时图形样式」：AI 里没有直接复制外观的 API，借菜单命令
+    //   Adobe New Style Shortcut 把基准外观存成样式，applyTo 到另一个，再删掉样式。
+    //   字符/段落样式直接逐条属性复制（不新建样式，避免污染文档样式面板）。
+    var styleCopied = [];
+    var styleFailed = [];
+    if (takeAnyStyle) {
+        var styleSrc = baseIsA ? dataA.obj : dataB.obj;
+        var styleDst = baseIsA ? dataB.obj : dataA.obj;
+
+        if (takeAppearance) {
+            if (copyAppearance(styleSrc, styleDst)) styleCopied.push("外观");
+            else styleFailed.push("外观");
+        }
+
+        if (takeCharStyle || takeParaStyle) {
+            var srcRange = textRangeOf(styleSrc);
+            var dstRange = textRangeOf(styleDst);
+            if (!srcRange || !dstRange) {
+                // 有一边不是文字：字符/段落样式没处放，如实报出来
+                if (takeCharStyle) styleFailed.push("字符样式");
+                if (takeParaStyle) styleFailed.push("段落样式");
+            } else {
+                if (takeCharStyle) {
+                    if (copyCharStyle(srcRange, dstRange)) styleCopied.push("字符样式");
+                    else styleFailed.push("字符样式");
+                }
+                if (takeParaStyle) {
+                    if (copyParaStyle(srcRange, dstRange)) styleCopied.push("段落样式");
+                    else styleFailed.push("段落样式");
+                }
+            }
+        }
+    }
+
+    // ===== v6.2: 交换的同时转曲 / 嵌图（只处理选中的两个对象）=====
+    var prep = { text: 0, textFail: 0, img: 0, imgFail: 0 };
+    if (swapOutline || swapEmbed) {
+        try { app.selection = [dataA.obj, dataB.obj]; } catch (ePreSel) { }
+        prep = prepSelection(swapOutline, swapEmbed);
+    }
+
     // 换完保持选中（原脚本在 win.onClose 里也是这么做的）
     try { app.selection = [dataA.obj, dataB.obj]; } catch (eSel) { }
     try { app.redraw(); } catch (eRedraw) { }
 
     var axisText = (swapX && swapY) ? "X 轴 + Y 轴"
-        : (swapX ? "X 轴" : (swapY ? "Y 轴" : (scaleMode !== "none" ? "仅尺寸匹配" : "仅图层顺序")));
+        : (swapX ? "X 轴" : (swapY ? "Y 轴" : (scaleMode !== "none" ? "仅尺寸匹配" : (swapOrder ? "仅图层顺序" : (takeAnyStyle ? "仅吸取属性" : "仅转曲/嵌入")))));
     var scaleText = scaledPct
         ? "，另一个对象缩放 " + Math.round(scaledPct * 10) / 10 + "%"
         : "";
     var tail = "（" + axisText + "，参考点 " + REF_CN[refIdx] + "，"
         + (useVisible ? "可视外框" : "几何外框") + scaleText + "）";
     if (swapOrder) tail += "，图层顺序已交换";
+    if (styleCopied.length) tail += "，已吸取" + styleCopied.join("/");
+    if (styleFailed.length) tail += "，" + styleFailed.join("/") + "没吸取成功（对象类型不支持）";
+    if (prep.text) tail += "，已转曲 " + prep.text + " 个文字";
+    if (prep.img) tail += "，已嵌入 " + prep.img + " 张图";
+    if (prep.textFail || prep.imgFail) {
+        tail += "，有 " + (prep.textFail + prep.imgFail) + " 个对象没处理成功（锁定/隐藏/链接丢失）";
+    }
     tail += "。";
 
-    var lead = (!swapX && !swapY && !swapOrder)
-        ? "已按「" + SCALE_CN[scaleMode] + "」缩放另一个对象"
-        : "已交换 2 个对象的位置";
+    var lead = (!swapX && !swapY && !swapOrder && scaleMode === "none" && !scaledPct)
+        ? (takeAnyStyle ? "已按「基准」吸取属性" : "已转曲/嵌入，位置没动")
+        : (swapX || swapY || swapOrder)
+            ? "已交换 2 个对象的位置"
+            : "已按「" + SCALE_CN[scaleMode] + "」缩放另一个对象";
     return zwsResult(2, false, lead + tail);
 
     // =====================================================
@@ -214,6 +279,97 @@ function ZW_swapObjectsRun(panelCfg) {
                 try { item.selected = false; } catch (eG) { }
             }
         }
+    }
+
+    // v6.2: 只处理当前选中的对象（群组递归）—— 文字转曲 / 链接图嵌入
+    function prepSelection(doOutline, doEmbed) {
+        var res = { text: 0, textFail: 0, img: 0, imgFail: 0 };
+        var roots = app.selection || [];
+        var texts = [], placed = [];
+
+        collect(roots);
+        for (var i = 0; i < texts.length; i++) {
+            if (!doOutline) break;
+            try { texts[i].createOutline(); res.text++; } catch (eT) { res.textFail++; }
+        }
+        for (var j = 0; j < placed.length; j++) {
+            if (!doEmbed) break;
+            try { placed[j].embed(); res.img++; } catch (eI) { res.imgFail++; }
+        }
+        return res;
+
+        function collect(coll) {
+            for (var k = 0, len = coll.length; k < len; k++) {
+                var item = null;
+                try { item = coll[k]; } catch (e0) { continue; }
+                if (!item) continue;
+                try {
+                    if (item.typename === 'TextFrameItem') {
+                        texts.push(item);
+                    } else if (item.typename === 'PlacedItem') {
+                        placed.push(item);
+                    } else if (item.typename === 'GroupItem') {
+                        collect(item.pageItems);
+                    }
+                } catch (e1) { }
+            }
+        }
+    }
+
+    // v6.0: 取文字范围（文本框 / 路径文字都支持）
+    function textRangeOf(item) {
+        try {
+            if (item && (item.typename === 'TextFrameItem' || item.typename === 'TextPath')) return item.textRange;
+        } catch (e) { }
+        return null;
+    }
+
+    // v6.0: 外观复制 —— 借「新建图形样式」菜单命令把基准外观存成临时样式，
+    //   applyTo 到另一个对象后立刻删掉，不在图形样式面板里留垃圾。
+    function copyAppearance(src, dst) {
+        var docRef = app.activeDocument;
+        var oldSel = null, oldLevel = app.userInteractionLevel, tempStyle = null;
+        try { oldSel = docRef.selection; } catch (e0) { }
+        var nBefore = docRef.graphicStyles.length;
+        try {
+            app.userInteractionLevel = UserInteractionLevel.DONTDISPLAYALERTS;
+            docRef.selection = [src];
+            app.executeMenuCommand('Adobe New Style Shortcut');
+            if (docRef.graphicStyles.length <= nBefore) return false;
+            tempStyle = docRef.graphicStyles[docRef.graphicStyles.length - 1];
+            tempStyle.applyTo(dst, true);
+            try { tempStyle.remove(); } catch (eRm) { }
+            return true;
+        } catch (e) {
+            if (tempStyle) { try { tempStyle.remove(); } catch (eRm2) { } }
+            return false;
+        } finally {
+            try { app.userInteractionLevel = oldLevel; } catch (eL) { }
+            try { docRef.selection = oldSel; } catch (eS) { }
+        }
+    }
+
+    // v6.0: 字符样式（对应吸管里的「字符样式」）—— 逐条属性赋值，能写的算成功
+    function copyCharStyle(srcRange, dstRange) {
+        var props = ["textFont", "size", "leading", "tracking", "kerning", "horizontalScale", "verticalScale",
+            "baselineShift", "capitalization", "underline", "strikeThrough",
+            "fillColor", "strokeColor", "stroked", "strokeWidth"];
+        var ok = 0;
+        for (var i = 0; i < props.length; i++) {
+            try { dstRange.characterAttributes[props[i]] = srcRange.characterAttributes[props[i]]; ok++; } catch (e) { }
+        }
+        return ok > 0;
+    }
+
+    // v6.0: 段落样式（对应吸管里的「段落样式」）
+    function copyParaStyle(srcRange, dstRange) {
+        var props = ["justification", "firstLineIndent", "leftIndent", "rightIndent",
+            "spaceBefore", "spaceAfter", "hyphenation", "hyphenationZone", "autoLeading"];
+        var ok = 0;
+        for (var i = 0; i < props.length; i++) {
+            try { dstRange.paragraphAttributes[props[i]] = srcRange.paragraphAttributes[props[i]]; ok++; } catch (e) { }
+        }
+        return ok > 0;
     }
 
     function getObjectData(obj) {

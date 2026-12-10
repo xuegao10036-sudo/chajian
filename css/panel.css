@@ -78,12 +78,31 @@ html, body {
 }
 /* v2.9: 版本号原挂 h1 .ver; 合并后挂页签行; v4.3 竖栏后钉在栏底 */
 .tabbar .ver {
-    margin: auto 0 0;
+    /* v6.1: 齿轮插在版本号上面 —— 由齿轮的 margin-top:auto 把这一组顶到栏底 */
+    margin: 0 0 4px;
     padding-right: 0;
     text-align: center;
     font-size: 12px;
     color: #7a7a7a;               /* v4.5: 深灰底上的版本号, 比页签再暗一档 */
     font-weight: normal;
+}
+/* v6.1: 设置齿轮（参考印前检查，放在版本号上面） */
+.tab-set {
+    width: 28px;
+    height: 28px;
+    margin: auto auto 6px;        /* 上下 auto: 和版本号一起贴到栏底 */
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: #8a8a8a;
+}
+.tab-set:hover {
+    background: #2c2c2e;
+    color: #eeeeee;
 }
 /* v4.3: 右侧主内容区。min-width:0 防止输入框固有宽度撑破两栏布局
    v4.4: 内边距从 .wrap 挪到这里(侧栏底色要贴边, 内容区仍留 14px 呼吸) */
@@ -128,6 +147,18 @@ p {
     color: #c8c8c8;
     font-size: 12px;
     margin: 0 0 6px;
+}
+/* v5.10: 换位置页标签右侧的小注释 —— 说明留在同一行，不再单起一段 */
+.label-note {
+    margin-left: 8px;
+    font-size: 11px;
+    font-weight: normal;
+    color: #6f6f6f;
+}
+/* v5.10: 尺寸匹配=不缩放时，基准整段置灰、点不动 */
+.seg.is-disabled {
+    opacity: .4;
+    pointer-events: none;
 }
 /* v4.1: 带单位的高度输入（mm） */
 .input-unit {
@@ -216,7 +247,7 @@ summary {
 .check-inline {
     display: flex;
     align-items: center;
-    gap: 18px;
+    gap: 14px;
     margin: 8px 0;         /* v2.4: 原 6px */
 }
 .check-inline .check-row {
@@ -287,14 +318,40 @@ summary {
    格 22px + 内部 1px 线 ⇒ 整体 70×70，与 .seg 的格高同档。 */
 .refgrid {
     display: grid;
-    grid-template-columns: repeat(3, 22px);
-    grid-auto-rows: 22px;
+    grid-template-columns: repeat(3, 24px);
+    grid-auto-rows: 24px;
     width: max-content;
-    margin: 0 0 14px;
     background: #000;
     border: 1px solid #4a4a4a;
     border-radius: 6px;
     overflow: hidden;
+}
+/* v5.10: 九宫格右侧显示当前参考点名字，点哪格就跟着变 */
+.ref-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 12px;
+}
+.ref-name {
+    font-size: 12px;
+    color: #9a9a9a;
+}
+/* v5.10: 换位置页的纵向节奏 —— 标题靠近自己的控件、远离上一个控件，避免"不知道该跟谁一组" */
+#paneSwap .block-label {
+    margin: 16px 0 4px;
+}
+#paneSwap .block-label:first-of-type {
+    margin-top: 0;
+}
+#paneSwap .seg {
+    margin: 0 0 6px;
+}
+#paneSwap .ref-row {
+    margin: 0 0 6px;
+}
+#paneSwap .check-inline {
+    margin: 4px 0;
 }
 .ref-cell {
     display: flex;
@@ -307,8 +364,8 @@ summary {
 .ref-cell:nth-child(3n) { border-right: 0; }
 .ref-cell:nth-child(n+7) { border-bottom: 0; }
 .ref-dot {
-    width: 8px;
-    height: 8px;
+    width: 9px;
+    height: 9px;
     background: #6a6a6a;
 }
 .ref-cell:hover .ref-dot { background: #d6d6d6; }
@@ -574,4 +631,116 @@ input[type="number"]::-webkit-outer-spin-button {
 .input-unit .unit {
     flex: 0 0 32px;
     text-align: center;
+}
+
+/* ============================================================
+   v6.1: 设置弹层（模块上下顺序 / 显隐）—— 参考印前检查的设置层
+   ============================================================ */
+.set-mask {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.6);
+}
+.set-mask.hidden { display: none; }
+.set-modal {
+    /* v6.2.1: 300px 在 360 面板里几乎顶满，收窄到 250px，两侧留出呼吸 */
+    width: 250px;
+    max-height: 82%;
+    display: flex;
+    flex-direction: column;
+    padding: 14px;
+    background: #1b1b1d;
+    border: 1px solid #3a3a3a;
+    border-radius: 10px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+.set-title {
+    margin: 0 0 4px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #e6e6e6;
+}
+.set-sub {
+    margin: 0 0 10px;
+    font-size: 11px;
+    line-height: 1.5;
+    color: #8a8a8a;
+}
+.set-list {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    border-top: 1px solid #2a2a2a;
+}
+.set-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 2px;
+    border-bottom: 1px solid #262626;
+}
+.set-check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: #e6e6e6;
+}
+.set-check input {
+    width: 14px;
+    height: 14px;
+    margin: 0;
+    accent-color: #e6e6e6;
+}
+/* v6.1.1: 圆点抓手 —— 照印前检查的 .grip（2×3 的点阵，按住上下拖） */
+.set-grip {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    cursor: grab;
+    color: #9c9c9c;
+}
+.set-grip::before {
+    content: "";
+    flex: none;
+    width: 8px;
+    height: 12px;
+    background-image: radial-gradient(circle at 2px 2px, currentColor 1.27px, transparent 1.27px);
+    background-size: 4px 4px;
+    background-repeat: repeat;
+}
+.set-grip:hover { background: #2c2c2e; color: #d6d6d6; }
+.set-grip:active { cursor: grabbing; }
+.set-row.dragging { background: #2c2c2e; box-shadow: inset 0 0 0 1px #4a4a4a; }
+.set-row.dragging .set-grip { cursor: grabbing; color: #eeeeee; }
+.set-btns {
+    display: flex;
+    gap: 6px;
+    margin-top: 12px;
+}
+.set-btn {
+    flex: 1 1 0;
+    width: auto;
+    margin: 0;
+    padding: 8px 0;
+    border: 1px solid #4a4a4a;
+    border-radius: 999px;
+    background: #3a3a3a;
+    color: #e6e6e6;
+    font-size: 12px;
+    font-weight: 600;
+}
+.set-btn:hover { background: #474747; }
+.set-btn.set-ok {
+    background: #4a4a4a;
+    border-color: #5a5a5a;
 }
