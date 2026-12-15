@@ -176,12 +176,14 @@ function ZW_swapObjectsRun(panelCfg) {
     // =====================================================
     // 交换
     // =====================================================
-    var moved = true;
+    // v6.4: 换位改成带失败原因/回滚的返回 —— 旧版 A 先动、B 后动，B 抛错时 A 已经挪走，
+    //   只回一句"没换成功"，画面就停在错位状态，用户得自己撤回。
+    var mv = { ok: true, reason: "" };
     if (swapX || swapY) {
-        moved = swapPositions(dataA, dataB, swapX, swapY, !useVisible, refName, useOpaMask);
+        mv = swapPositions(dataA, dataB, swapX, swapY, !useVisible, refName, useOpaMask);
     }
-    if (!moved) {
-        var moveFail = "位置没有换成功：两个对象中至少有一个被锁定或不可移动。";
+    if (!mv.ok) {
+        var moveFail = "位置没有换成功：" + (mv.reason || "两个对象中至少有一个被锁定或不可移动。");
         return zwsResult(0, true, moveFail);
     }
 
@@ -227,9 +229,11 @@ function ZW_swapObjectsRun(panelCfg) {
     }
 
     // v6.3: 交换的同时转曲 / 嵌图（只处理选中的两个对象，直接用前面存下的引用）
+    // v6.4: 传 dataA/dataB 本体而不是 obj —— 转曲会把文字框换成新组，
+    //   新引用必须写回去，否则下面 app.selection 又拿旧引用赋值、转完一个对象都选不上。
     var prep = { text: 0, textFail: 0, img: 0, imgFail: 0, reason: "" };
     if (swapOutline || swapEmbed) {
-        prep = prepSelection([dataA.obj, dataB.obj], swapOutline, swapEmbed);
+        prep = prepSelection([dataA, dataB], swapOutline, swapEmbed);
     }
 
     // 换完保持选中（原脚本在 win.onClose 里也是这么做的）
@@ -289,21 +293,41 @@ function ZW_swapObjectsRun(panelCfg) {
 
     // v6.3: 只处理传进来的对象（群组递归）—— 文字转曲 / 链接图嵌入。
     //   不再读 app.selection：位置换完后引用可能已失效，直接吃前面存下的对象最稳。
-    function prepSelection(roots, doOutline, doEmbed) {
+    // v6.4: 顶层收 dataA/dataB 本身，转曲后把 createOutline() 的新引用写回 data.obj。
+    function prepSelection(datas, doOutline, doEmbed) {
         var res = { text: 0, textFail: 0, img: 0, imgFail: 0, reason: "" };
         var texts = [], placed = [];
+        var i, d, item;
 
-        collect(roots || []);
+        for (i = 0; i < datas.length; i++) {
+            d = datas[i];
+            if (!d || !d.obj) continue;
+            item = d.obj;
+            try {
+                if (isTextItem(item)) {
+                    if (!doOutline) continue;
+                    try { d.obj = item.createOutline() || item; res.text++; }
+                    catch (eT) { res.textFail++; if (!res.reason) res.reason = errText(eT); }
+                } else if (isPlacedItem(item)) {
+                    if (!doEmbed) continue;
+                    try { item.embed(); res.img++; }
+                    catch (eI) { res.imgFail++; if (!res.reason) res.reason = errText(eI); }
+                } else if (item.typename === 'GroupItem') {
+                    collect(item.pageItems);   // 组里的子对象原地替换，父级引用不用改
+                }
+            } catch (eTop) { }
+        }
+
         if (doOutline) {
-            for (var i = 0; i < texts.length; i++) {
+            for (i = 0; i < texts.length; i++) {
                 try { texts[i].createOutline(); res.text++; }
-                catch (eT) { res.textFail++; if (!res.reason) res.reason = errText(eT); }
+                catch (eT2) { res.textFail++; if (!res.reason) res.reason = errText(eT2); }
             }
         }
         if (doEmbed) {
-            for (var j = 0; j < placed.length; j++) {
-                try { placed[j].embed(); res.img++; }
-                catch (eI) { res.imgFail++; if (!res.reason) res.reason = errText(eI); }
+            for (i = 0; i < placed.length; i++) {
+                try { placed[i].embed(); res.img++; }
+                catch (eI2) { res.imgFail++; if (!res.reason) res.reason = errText(eI2); }
             }
         }
         return res;
@@ -420,33 +444,45 @@ function ZW_swapObjectsRun(panelCfg) {
         var curItem;
         if (obj.typename === 'GroupItem') {
             if (obj.clipped) {
-                for (var i = 0; i < obj.pageItems.length; i++) {
-                    curItem = obj.pageItems[i];
-                    if (curItem.clipping) {
-                        clippedItem = curItem;
-                        break;
-                    } else if (curItem.typename === 'CompoundPathItem') {
-                        if (!curItem.pathItems.length) {
-                            tmpLayer = docRef.layers.add();
-                            tmpItem = curItem.duplicate(tmpLayer);
-                            app.executeMenuCommand('deselectall');
-                            tmpItem.selected = true;
-                            app.executeMenuCommand('noCompoundPath');
-                            tmpLayer.hasSelectedArtwork = true;
-                            app.executeMenuCommand('group');
-                            clippedItem = app.selection[0];
-                            break;
-                        } else if (curItem.pathItems[0].clipping) {
+                // v6.4: 整段走 try/finally —— 拆复合路径要临时建图层 + 复制一份，
+                //   旧写法只在正常路径上 remove；中间任一步抛错（noCompoundPath / group /
+                //   取 app.selection）就会把空图层和副本永久留在用户文档里。
+                try {
+                    for (var i = 0; i < obj.pageItems.length; i++) {
+                        curItem = obj.pageItems[i];
+                        if (curItem.clipping) {
                             clippedItem = curItem;
                             break;
+                        } else if (curItem.typename === 'CompoundPathItem') {
+                            if (!curItem.pathItems.length) {
+                                tmpLayer = docRef.layers.add();
+                                tmpItem = curItem.duplicate(tmpLayer);
+                                app.executeMenuCommand('deselectall');
+                                tmpItem.selected = true;
+                                app.executeMenuCommand('noCompoundPath');
+                                tmpLayer.hasSelectedArtwork = true;
+                                app.executeMenuCommand('group');
+                                clippedItem = app.selection[0];
+                                break;
+                            } else if (curItem.pathItems[0].clipping) {
+                                clippedItem = curItem;
+                                break;
+                            }
                         }
                     }
+                    if (!clippedItem) clippedItem = obj.pageItems[0];
+                    bnds = clippedItem[bndsType];
+                } catch (eClip) {
+                    bnds = null;
+                } finally {
+                    if (tmpLayer) {
+                        try { tmpLayer.remove(); } catch (eRm) { }
+                        tmpLayer = undefined;
+                    }
                 }
-                if (!clippedItem) clippedItem = obj.pageItems[0];
-                bnds = clippedItem[bndsType];
-                if (tmpLayer) {
-                    tmpLayer.remove();
-                    tmpLayer = undefined;
+                // 兜底：剪切路径拿不到就退回整组外框，别把 undefined 传下去算成 NaN
+                if (!bnds) {
+                    try { bnds = obj[bndsType]; } catch (eFb) { bnds = [0, 0, 0, 0]; }
                 }
             } else {
                 var subObjBnds;
@@ -513,13 +549,27 @@ function ZW_swapObjectsRun(panelCfg) {
         }
 
         if (!isUseAction) {
+            // v6.4: 预检 + 回滚。translate 是"先 A 后 B"，B 一旦抛错 A 已经挪走了；
+            //   旧版直接 return false，画面就停在"换了一半"的错位状态，提示还说没换成。
+            if (!canMoveItem(dataA.obj)) {
+                return { ok: false, reason: "第一个对象被锁定或隐藏，换不了。" };
+            }
+            if (!canMoveItem(dataB.obj)) {
+                return { ok: false, reason: "第二个对象被锁定或隐藏，换不了。" };
+            }
             try {
                 dataA.obj.translate(translateX, translateY);
-                dataB.obj.translate(-translateX, -translateY);
-                return true;
-            } catch (err) {
-                return false;
+            } catch (errA) {
+                return { ok: false, reason: "第一个对象移动失败（被锁定？），位置没有改动。" };
             }
+            try {
+                dataB.obj.translate(-translateX, -translateY);
+            } catch (errB) {
+                // 把 A 挪回去，别留下半完成状态
+                try { dataA.obj.translate(-translateX, -translateY); } catch (eRoll) { }
+                return { ok: false, reason: "第二个对象移动失败（被锁定？），已把第一个挪回原位。" };
+            }
+            return { ok: true, reason: "" };
         }
 
         // 带不透明度蒙版的对象：直接 translate 蒙版不跟走，只能借 Action 做一次「移动」
@@ -546,12 +596,19 @@ function ZW_swapObjectsRun(panelCfg) {
             dataA.obj.selected = true;
             dataB.obj.selected = true;
             try { app.unloadAction(moveAct.set, ''); } catch (errUnload2) { }
-            return true;
+            return { ok: true, reason: "" };
         } catch (errAct) {
             try { if (tmpLay) tmpLay.remove(); } catch (errLay) { }
             try { app.unloadAction(moveAct.set, ''); } catch (errUnload3) { }
-            return false;
+            return { ok: false, reason: "带蒙版的移动失败：" + errText(errAct) };
         }
+    }
+
+    // v6.4: 位移前的可移动性检查（locked / hidden 都能让 translate 抛错）
+    function canMoveItem(obj) {
+        try { if (obj.locked) return false; } catch (e0) { }
+        try { if (obj.hidden) return false; } catch (e1) { }
+        return true;
     }
 
     function addMoveAct(action, x, y) {

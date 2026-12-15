@@ -21,6 +21,36 @@ function ZW_barcodeGeneratorRun(panelCfg) {
     var outlineText = panelCfg.outlineText !== false;
     var keepBackground = panelCfg.keepBackground !== false;
     var rawInput = String(panelCfg.codes || "");
+
+    // =====================================================
+    // v6.8: 条码宽度按各自的位数单独算，单模块一律 ≥ 0.21mm
+    // -----------------------------------------------------
+    // Code128 每个字符固定占 11 个模块，字母和数字**一样宽**（不像别的码制按字符类型变宽），
+    // 加上起始符/校验符/终止符共 35 个模块。所以 13 位的 WSX00001WAW01 = 11×13+35 = 178 模块。
+    // 旧版把条码宽写死 30mm ⇒ 单模块 30÷178 = 0.169mm，低于 Code128 建议的 0.25mm、
+    // 也低于扫描枪可靠下限 0.19mm —— 13 位以上基本扫不出来，而且把标签整体放大也没用
+    // （宽度是脚本内部常量）。
+    // v6.7: 改成每条码按自己的位数算（用户实测: 长短不一的码放进同一批，出来却一样宽）。
+    // v6.8: 密度目标提到 0.21mm，且条码宽一律**向上取整到整毫米**（34.1 → 35），
+    //   取整只会变宽不会变窄，所以实际单模块必然 ≥ 0.21。
+    var MODULE_MM = 0.21;        // 单模块下限(mm)，实际因取整会略大
+    var BAR_PADDING_MM = 2;      // 条码左右各留 1mm 白边
+    var MIN_LABEL_MM = 32;       // 老标签纸是 32mm，别缩到比它还窄
+    var MAX_LABEL_MM = 80;       // 再宽一张标签就顶满 A4 宽度了
+
+    // 某一条码该用多宽的标签(mm)：条码宽向上取整，两侧各补 1mm 白边
+    function labelWidthFor(len) {
+        var modules = 11 * len + 35;
+        var bar = Math.ceil(modules * MODULE_MM);
+        var label = bar + BAR_PADDING_MM;
+        return label < MIN_LABEL_MM ? MIN_LABEL_MM : label;
+    }
+
+    // 80mm 上限支持到多少位（逐位试，不靠公式反推，免得取整方向算错）
+    var MAX_CODE_LEN = 1;
+    while (labelWidthFor(MAX_CODE_LEN + 1) <= MAX_LABEL_MM && MAX_CODE_LEN < 200) {
+        MAX_CODE_LEN++;
+    }
     // =====================================================
     // 数据清洗
     // =====================================================
@@ -28,6 +58,7 @@ function ZW_barcodeGeneratorRun(panelCfg) {
 
     var codeList = [];
     var badLines = []; // 2026-09-11: 含非法字符的行(旧版会把字符静默抹掉)
+    var longLines = []; // v6.6: 超长(密度不够)的行
 
     for (var i = 0; i < rawLines.length; i++) {
 
@@ -49,18 +80,36 @@ function ZW_barcodeGeneratorRun(panelCfg) {
             continue;
         }
 
+        // v6.6: 太长的码在 60mm 标签里密度不够，扫不出来。以前照样生成(印出来是废码)，
+        // 现在单独拦下并说明需要多少毫米，其余行照常生成。
+        if (code.length > MAX_CODE_LEN) {
+            longLines.push({ line: i + 1, code: code, len: code.length });
+            continue;
+        }
+
         codeList.push(code);
     }
 
     if (codeList.length === 0) {
-        alert("没有检测到有效编码。" +
-            (badLines.length > 0
-                ? "\n以下行含非法字符(仅支持半角英文/数字/符号): " + badLinesText(badLines)
-                : ""));
-        return zwsResult(0, true, "没有检测到有效编码。" +
-            (badLines.length > 0
-                ? " 含非法字符的行: " + badLinesText(badLines)
-                : ""));
+        var emptyMsg = "没有检测到有效编码。";
+        if (badLines.length > 0) emptyMsg += " 含非法字符的行: " + badLinesText(badLines);
+        if (longLines.length > 0) emptyMsg += " 超出 " + MAX_CODE_LEN + " 位的行: " + longLinesText(longLines);
+        alert(emptyMsg);
+        return zwsResult(0, true, emptyMsg);
+    }
+
+    // 超长行摘要: "第 3 行「非常长的编码…」(30 位, 需要 63 mm)"
+    function longLinesText(list) {
+        if (!list || list.length === 0) return "";
+        var parts = [];
+        for (var lj = 0; lj < list.length && lj < 3; lj++) {
+            var one = list[lj].code;
+            if (one.length > 16) one = one.substring(0, 16) + "…";
+            var needMm = labelWidthFor(list[lj].len);
+            parts.push("第 " + list[lj].line + " 行「" + one + "」(" + list[lj].len + " 位, 需要 " + needMm + " mm)");
+        }
+        if (list.length > 3) parts.push("等 " + list.length + " 行");
+        return parts.join("、");
     }
 
     // 非法字符行摘要(最多列 3 行): "第 2 行「AB中C」、第 5 行「１２３」"
@@ -139,12 +188,23 @@ function ZW_barcodeGeneratorRun(panelCfg) {
     }
 
     // =====================================================
-    // 参数
+    // 参数（v6.7: 每条码按自己的位数算宽度；整批左对齐，左边留一份空白）
     // =====================================================
-    var labelW = mm(32);
-    var labelH = mm(11);
+    var maxCodeLen = 0;
+    for (var lc = 0; lc < codeList.length; lc++) {
+        if (codeList[lc].length > maxCodeLen) maxCodeLen = codeList[lc].length;
+    }
+    var minCodeLen = maxCodeLen;
+    for (var ls = 0; ls < codeList.length; ls++) {
+        if (codeList[ls].length < minCodeLen) minCodeLen = codeList[ls].length;
+    }
+    // 本批最宽的那条决定整体左边界 —— 宽度不一样时靠左对齐，不然参差的左边缘很难看
+    var maxLabelMm = labelWidthFor(maxCodeLen);
+    var maxBarMm = maxLabelMm - BAR_PADDING_MM;
 
-    var barW = mm(30);
+    var labelHmm = 11;
+
+    var labelH = mm(labelHmm);
     var barH = mm(6.2);
 
     var barOffsetX = mm(1);
@@ -163,6 +223,10 @@ function ZW_barcodeGeneratorRun(panelCfg) {
 
     var centerX = (rect[0] + rect[2]) / 2;
     var centerY = (rect[1] + rect[3]) / 2;
+
+    // v6.7: 整批的左边缘。宽度不再统一，靠左对齐才不会出现参差的左边界；
+    // 以本批最宽那条居中于画板来定这个左边界。
+    var baseLeftX = centerX - mm(maxLabelMm) / 2;
 
     // =====================================================
     // 颜色
@@ -273,7 +337,13 @@ function ZW_barcodeGeneratorRun(panelCfg) {
         var group = workLayer.groupItems.add();
         group.name = "条码_" + code;
 
-        var startX = centerX - labelW / 2;
+        // v6.7: 宽度按这条码自己的位数算 —— 长码宽、短码窄，不再整批一个宽度。
+        // 左边缘统一钉在 baseLeftX（由本批最宽的那条决定），宽度变化只往右长。
+        var itemLabelMm = labelWidthFor(code.length);
+        var labelW = mm(itemLabelMm);
+        var barW = mm(itemLabelMm - BAR_PADDING_MM);
+
+        var startX = baseLeftX;
         var startY = firstTopY - (index * spacingY);   // v2.2: 起排点由调用方算好(可接在已有条码下方)
 
         // -----------------------------
@@ -441,6 +511,13 @@ function ZW_barcodeGeneratorRun(panelCfg) {
     // 2026-09-11: 回传执行结果——旧版此处没有返回值,前端拿不到任何信息,
     // 只能一律显示"完成",失败也看不出来。现已把生成数与跳过的非法行一并回传。
     var tail = "";
+    // v6.7: 报本批的宽度区间（每条码宽度不同，只报最长那条的准数）
+    // 注意顺序：runtime 按 " 字体 " 切行，尺寸说明必须排在字体之前，才能留在状态行首行。
+    if (maxCodeLen > 0) {
+        var modMm = maxBarMm / (11 * maxCodeLen + 35);
+        tail += " 标签宽 " + labelWidthFor(minCodeLen) + "–" + maxLabelMm + " mm（按各条位数算）、最长 "
+            + maxCodeLen + " 位那条用 " + maxLabelMm + " mm、单模块 " + modMm.toFixed(3) + " mm。";
+    }
     // v3.3: 字体缺失已在开头直接 return(不生成), 这里只回显实际用的字体名
     if (fontName) {
         tail += " 字体 " + fontName + "。";
@@ -457,6 +534,9 @@ function ZW_barcodeGeneratorRun(panelCfg) {
     }
     if (badLines.length > 0) {
         tail += " 跳过 " + badLines.length + " 行(含非法字符,仅支持半角字符): " + badLinesText(badLines);
+    }
+    if (longLines.length > 0) {
+        tail += " 跳过 " + longLines.length + " 行(超 " + MAX_CODE_LEN + " 位, 60 mm 标签内扫不出来): " + longLinesText(longLines);
     }
 
     return zwsResult(codeList.length, false, "已生成 " + codeList.length + " 个条码。" + tail);

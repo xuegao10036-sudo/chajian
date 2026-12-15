@@ -33,13 +33,30 @@ function ZW_barcodeEanRun(panelCfg) {
         showHumanText: true,        // 是否显示下方数字/文字
         fontSizePt: 12,             // 100% 比例下的文字字号 (pt)
         textTracking: -50,          // 分组数字字距微调（0=OCR-B 原始间距，负值更紧凑；-50 对应样张实测 39.8px/字）
-        textDescenderEm: 0.29,      // 字体下伸量（相对字号）；OCRB10PitchBT-Regular 实测 0.29
+        textDescenderEm: 0.29,      // 缺省下伸量（相对字号）；实际值按命中的字体档位覆盖
         guardExtraMm: 1.65,         // 保护条（首/中/尾长条）向下延伸量 (mm)
         textDropMm: 3.2,            // 数字基线相对条码主体底边的下降量 (mm)
         bottomPadMm: 0.4,           // 白底板底边低于数字基线的量 (mm)
-        preferredFonts: [           // 优先尝试的字体（顺序即优先级，写 PostScript 名最稳）
-            "OCRB10PitchBT-Regular", "OCRB10PitchBT", "OCR-B 10 BT",
-            "OCR-B", "OCRB", "Consolas", "Arial", "Helvetica", "SimHei"
+        // v6.5: 人眼可读字符（HRI）用字。GS1 规定 EAN/UPC 用 OCR-B；
+        //   装不上时不再"随便抓一个字体"（旧版兜底是 app.textFonts[0]，可能是中文衬线体），
+        //   而是按下面三档逐级降级，并在结果文案里如实说明用的是哪一档。
+        //   descender = 该档字体的下伸量（相对字号），用来把数字基线摆正。
+        fontTiers: [
+            {
+                tier: "ocrb",
+                descender: 0.29,        // OCRB10PitchBT-Regular 实测
+                fonts: ["OCRB10PitchBT-Regular", "OCRB10PitchBT", "OCR-B 10 BT", "OCR-B", "OCRB"]
+            },
+            {
+                tier: "alt",
+                descender: 0.21,        // Arial / Liberation Sans / Arimo 三者度量一致
+                fonts: ["Liberation Sans", "Arimo", "Arial", "Helvetica"]
+            },
+            {
+                tier: "cjk",
+                descender: 0.11,        // 黑体一类，下伸量明显比拉丁字体小
+                fonts: ["SimHei", "Source Han Sans SC", "Noto Sans CJK SC", "Microsoft YaHei"]
+            }
         ]
     };
 
@@ -61,6 +78,8 @@ function ZW_barcodeEanRun(panelCfg) {
     }
     var outlineText = panelCfg.outlineText !== false;
     var usedFontName = "";
+    var fontTierUsed = "";                                  // v6.5: ocrb / alt / cjk
+    var textDescenderEm = DEFAULT_CONFIG.textDescenderEm;   // v6.5: 按命中字体档位覆盖
     var outlineFailed = 0;
 
     var MM_TO_PT = 72 / 25.4;
@@ -218,44 +237,73 @@ function ZW_barcodeEanRun(panelCfg) {
     function isBoldVariant(fName) {
         return fName.indexOf("black") !== -1 || fName.indexOf("bold") !== -1 ||
             fName.indexOf("italic") !== -1 || fName.indexOf("oblique") !== -1 ||
-            fName.indexOf("light") !== -1 || fName.indexOf("thin") !== -1;
+            fName.indexOf("light") !== -1 || fName.indexOf("thin") !== -1 ||
+            fName.indexOf("narrow") !== -1 || fName.indexOf("condensed") !== -1;
     }
 
+    // v6.5: 三档字体回退。旧版的最后一行是 `return app.textFonts[0]` ——
+    //   一个都没匹配上就随便抓字体列表里的第一个（很可能是不相干的中文衬线体），
+    //   面板还照旧报"已生成"。现在只在三张白名单里找，全落空就返回 null，
+    //   由调用方拒绝生成并说明缺哪个字体（与物流码页"没有方正黑体就不出"同口径）。
     function getBestFont() {
-        var i, j, list = DEFAULT_CONFIG.preferredFonts, target, fName;
+        var t, tier, list, i, j, target, f, fName, low, lowName;
 
-        // 第一轮：精确匹配，避免 "Arial" 先命中 "Arial Black" 这类变体
-        for (i = 0; i < list.length; i++) {
-            target = list[i].toLowerCase();
-            for (j = 0; j < app.textFonts.length; j++) {
-                if (app.textFonts[j].name.toLowerCase() === target) {
-                    return app.textFonts[j];
+        // ExtendScript 里 app.textFonts[i] 和 .length 都是跨进程取值，循环条件里反复读
+        // 会慢一个量级；这里先取一次集合与总数，9 轮扫描（3 档 × 3 轮）才不会卡。
+        var fonts = null, total = 0;
+        try { fonts = app.textFonts; total = fonts.length; } catch (eLen) { return null; }
+        if (!total) return null;
+
+        for (t = 0; t < DEFAULT_CONFIG.fontTiers.length; t++) {
+            tier = DEFAULT_CONFIG.fontTiers[t];
+            list = tier.fonts;
+
+            // ① 精确匹配 PostScript 名（避免 "Arial" 先命中 "Arial Black" 这类变体）
+            for (i = 0; i < list.length; i++) {
+                target = list[i].toLowerCase();
+                for (j = 0; j < total; j++) {
+                    f = null;
+                    try { f = fonts[j]; } catch (e0) { continue; }
+                    if (!f) continue;
+                    try { fName = String(f.name || ""); } catch (e1) { continue; }
+                    if (fName.toLowerCase() === target) {
+                        return { font: f, tier: tier.tier, descender: tier.descender, name: fName };
+                    }
+                }
+            }
+
+            // ② 去掉空格/连字符后比对（"OCR-B 10 BT" ≡ "OCRB10PitchBT-Regular" 这类差异）
+            for (i = 0; i < list.length; i++) {
+                target = normFontName(list[i]);
+                for (j = 0; j < total; j++) {
+                    f = null;
+                    try { f = fonts[j]; } catch (e2) { continue; }
+                    if (!f) continue;
+                    try { fName = String(f.name || ""); } catch (e3) { continue; }
+                    lowName = fName.toLowerCase();
+                    if (normFontName(fName) === target && !isBoldVariant(lowName)) {
+                        return { font: f, tier: tier.tier, descender: tier.descender, name: fName };
+                    }
+                }
+            }
+
+            // ③ 包含匹配，同样排除粗体/斜体/细体/窄体变体
+            for (i = 0; i < list.length; i++) {
+                target = list[i].toLowerCase();
+                for (j = 0; j < total; j++) {
+                    f = null;
+                    try { f = fonts[j]; } catch (e4) { continue; }
+                    if (!f) continue;
+                    try { fName = String(f.name || ""); } catch (e5) { continue; }
+                    low = fName.toLowerCase();
+                    if (low.indexOf(target) === -1) continue;
+                    if (isBoldVariant(low)) continue;
+                    return { font: f, tier: tier.tier, descender: tier.descender, name: fName };
                 }
             }
         }
 
-        // 第二轮：去掉空格/连字符后比对（族名 "OCR-B 10 BT" ≡ PostScript 名 "OCRB10PitchBT-Regular" 这类差异）
-        for (i = 0; i < list.length; i++) {
-            target = normFontName(list[i]);
-            for (j = 0; j < app.textFonts.length; j++) {
-                fName = app.textFonts[j].name;
-                if (normFontName(fName) === target && !isBoldVariant(fName.toLowerCase())) {
-                    return app.textFonts[j];
-                }
-            }
-        }
-
-        // 第三轮：包含匹配，但排除粗体/黑体/斜体/细体等变体
-        for (i = 0; i < list.length; i++) {
-            target = list[i].toLowerCase();
-            for (j = 0; j < app.textFonts.length; j++) {
-                fName = app.textFonts[j].name.toLowerCase();
-                if (fName.indexOf(target) === -1) continue;
-                if (isBoldVariant(fName)) continue;
-                return app.textFonts[j];
-            }
-        }
-        return app.textFonts.length > 0 ? app.textFonts[0] : null;
+        return null;
     }
 
     // =========================================================================
@@ -500,13 +548,13 @@ function ZW_barcodeEanRun(panelCfg) {
         var b = tf.geometricBounds; // [left, top, right, bottom]
         // 注意：Illustrator 的包围盒底边 = 基线 − 字体下伸量，不是基线本身。
         // 对齐“基线”时必须把这部分补回去，否则整行会被抬高 (descender × 字号)。
-        var descender = DEFAULT_CONFIG.textDescenderEm * fontSizePt;
+        var descender = textDescenderEm * fontSizePt;
         var dy = (alignMode === "bottom") ? ((targetY - descender) - b[3]) : (targetY - b[1]);
         tf.translate(targetCenterX - (b[0] + b[2]) / 2, dy);
         return tf;
     }
 
-    function generateBarcode(typeIdx, code, heightMm, wideRatio, topOverride) {
+    function generateBarcode(typeIdx, code, heightMm, wideRatio, topOverride, fontPick) {
         if (app.documents.length === 0) {
             alert("请先在 Illustrator 中打开或新建一个文档！");
             return false;
@@ -528,8 +576,8 @@ function ZW_barcodeEanRun(panelCfg) {
 
         var black = createBlackColor(doc);
         var white = createWhiteColor(doc);
-        var fontObj = getBestFont();
-        try { usedFontName = fontObj ? String(fontObj.name || "") : ""; } catch (eFontName) { usedFontName = ""; }
+        // v6.5: 字体在入口处统一挑一次，这里直接用 —— 不再每生成一个就重扫一遍字体列表
+        var fontObj = fontPick ? fontPick.font : null;
         var scale = DEFAULT_CONFIG.scalePercent / 100;
         // 条宽缩减属印刷补偿的物理量，不随 scalePercent 缩放
         var bwrPt = DEFAULT_CONFIG.bwrMm * MM_TO_PT;
@@ -858,6 +906,19 @@ function ZW_barcodeEanRun(panelCfg) {
         return zwsResult(0, true, hideMsg);
     }
 
+    // v6.5: 字体在生成前先定下来。一个都没命中就不生成 —— 旧版会悄悄用
+    //   app.textFonts[0]（可能是任意中文衬线体），条码数字变了字体却毫无提示。
+    var fontPick = getBestFont();
+    if (!fontPick) {
+        var missFont = "没有找到可用的人眼可读字体（OCR-B / Arial 系 / 黑体都没有）。"
+            + "按设置不会用其他字体代替，本次未生成。请装 OCR-B（推荐）或 Arial 后重试。";
+        alert(missFont);
+        return zwsResult(0, true, missFont);
+    }
+    usedFontName = fontPick.name;
+    fontTierUsed = fontPick.tier;
+    textDescenderEm = fontPick.descender;
+
     // v5.3 (雪糕 2026-12-02): 与物流码同款「接着往下排」。
     // 原来 nextTop 只在**本批内部**累加 —— 函数每次调用都从 null 起、回落到画板中心，
     // 连点两次第二批会整块压在第一批上。现在先扫当前图层里已有的 Barcode_ 组，
@@ -881,7 +942,7 @@ function ZW_barcodeEanRun(panelCfg) {
     var nextTop = (scanLowest === null) ? null : (scanLowest - 5 * MM_TO_PT);
     for (var gi = 0; gi < codeList.length; gi++) {
         try {
-            var group = generateBarcode(typeIndex, codeList[gi], heightMm, wideRatio, nextTop);
+            var group = generateBarcode(typeIndex, codeList[gi], heightMm, wideRatio, nextTop, fontPick);
             if (!group) {
                 return zwsResult(generated, true, "已生成 " + generated + " 个条码，第 " + (gi + 1) + " 个失败。");
             }
@@ -897,6 +958,13 @@ function ZW_barcodeEanRun(panelCfg) {
     }
 
     var tail = "";
+    // v6.5: 没装 OCR-B 时明说 —— 数字用的是替代字体，位置已按该字体校正。
+    //   这句话放在「字体 …」前面，runner 分两行显示时会留在第一行。
+    if (fontTierUsed === "alt") {
+        tail += " 未装 OCR-B，人眼可读字符用的是 " + usedFontName + "（Arial 系替代字体，位置已按该字体校正）。";
+    } else if (fontTierUsed === "cjk") {
+        tail += " 未装 OCR-B，人眼可读字符用的是 " + usedFontName + "（黑体替代，位置已按该字体校正）。";
+    }
     if (usedFontName) {
         tail += " 字体 " + usedFontName + "。";
     }

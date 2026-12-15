@@ -227,8 +227,21 @@ function ZW_organizeImagesRun(panelCfg) {
             if (items[jh].height < targetSize) targetSize = items[jh].height;
         }
     }
-    if (targetSize < MIN_SIZE) targetSize = MIN_SIZE;
-    if (targetSize > MAX_SIZE) targetSize = MAX_SIZE;
+    // v6.4: 目标尺寸被 30/400mm 上下限夹过时，必须说清楚 ——
+    // 下限会把"统一到最小那张"变成"整体放大"，旧版照旧回一句"已整理 N 张"，
+    // 用户拿到的是被悄悄放大的图，印前才发现尺寸不对。
+    var rawTarget = targetSize;
+    var clampNote = "";
+    if (targetSize < MIN_SIZE) {
+        targetSize = MIN_SIZE;
+        clampNote = "最小一张只有 " + fmtNum(rawTarget / MM) + " mm，低于 " + fmtNum(MIN_SIZE / MM)
+            + " mm 下限，已整体放大 " + fmtNum(MIN_SIZE / rawTarget) + " 倍统一到 "
+            + fmtNum(MIN_SIZE / MM) + " mm。";
+    } else if (targetSize > MAX_SIZE) {
+        targetSize = MAX_SIZE;
+        clampNote = "最小一张也有 " + fmtNum(rawTarget / MM) + " mm，超过 " + fmtNum(MAX_SIZE / MM)
+            + " mm 上限，已整体缩小到 " + fmtNum(MAX_SIZE / MM) + " mm。";
+    }
 
     var startLeft = items[0].left;
     var startTop = items[0].top;
@@ -370,7 +383,8 @@ function ZW_organizeImagesRun(panelCfg) {
 
     return zwsOrgResult(placed, false,
         "已整理 " + placed + " 张图片（每行 " + maxPerRow + " 个，间距 " + fmtNum(gapMM) + " mm，统一"
-        + (mode === "width" ? "宽度" : "高度") + "）。" + tail);
+        + (mode === "width" ? "宽度" : "高度") + "）。"
+        + (clampNote ? " " + clampNote : "") + tail);
 
     // =====================================================
     // 工具函数
