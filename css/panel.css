@@ -254,40 +254,43 @@ summary {
     margin: 0;
     white-space: nowrap;
 }
-/* v5.6: 统一方向改成「分段控件」，照印前检查 v12.55 那套：
-   1px #4a4a4a 描边的小方框 + 格间 1px 竖线；选中整格铺 #eeeeee、字 #111，
-   未选中 #9c9c9c、hover #d6d6d6。格高 22px + 上下描边 = 总高 24px。
-   ⚠ 槽底用纯黑 #000，不用印前的 #1f1f21 —— 雪糕要求"未选中的底色去掉，底色是纯黑的"，
-     只剩描边勾形，与页面底色连成一片。
-   ⚠ 字号取 14px 与本页正文同档（印前是 12px，但那面板正文就是 12px）—— 第一版照抄 12px，
-     雪糕反馈"字号太小"，故按本面板正文补到 14px，格高同步 20 → 22px 以免挤字。
-   ⚠ 圆角只允许 6（与面板其余控件同档）；hover 必须与选中同色，否则停在已选格上会闪。
-   ⚠ 内距用 9px 而不是印前的 6px —— 这里标签是四个汉字（统一高度），6px 会贴边。 */
+/* v6.9: 分段控件改胶囊 —— 跟随印前检查 v12.86~v12.89 那套（雪糕 2026-12-15 指定），
+   选中态随后按印前 v12.90 的 C 版改成反白（见下面 .seg-item.is-on 的注释）。
+   槽底托底、**无描边**；v5.6 那版「1px #4a4a4a 描边方框 + 格间 1px 竖线 + 选中铺 #eeeeee 反白」
+   整体退役 —— 竖线规则随之删除：选中胶囊自己的边界就是分隔（与 iOS 分段同构）。
+   ⚠ 槽色是**从雪糕给的参考截图里按像素统计取样**的（那图就是「对话 / 工作」那组分段，纯黑底）：
+     底色 #000 / 槽 #1a1a1a / 未选字 #b2b2b2。整图 21590 像素，主色就这几个，不是估的。
+     槽对黑底只有约 1.34:1 —— 这是参考图本来的观感，别"顺手调亮"。
+   ⚠ 格高 26px（v6.9.1，见 .seg-item）：槽不留内缩、选中胶囊与槽等高 ⇒ 分段总高就是 26px。
+   ⚠ 字号仍取 14px（本面板正文档，印前是 12px 因为那里正文就是 12px），内距 9px 不动：
+     这里标签是四个汉字，6px 会贴边。 */
 .seg {
     display: inline-flex;
     align-items: center;
     margin: 8px 0;
     padding: 0;
-    background: #000;
-    border: 1px solid #4a4a4a;
-    border-radius: 6px;
+    background: #1a1a1a;
+    border: none;
+    border-radius: 999px;
     overflow: hidden;
 }
 .seg-item {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    height: 22px;
+    /* v6.9.1: 22 → 26px。22 是 v5.6 方框那版的格高（22 + 上下 1px 描边 = 24 总高），
+       换成胶囊、描边没了之后同样 22px 就显扁：14px 字只剩上下各 4px 余量，
+       胶囊的圆头又吃掉两端，读起来像被夹住。26px = 字高 1.86 倍，接近 iOS 分段的比例。
+       ⚠ 槽不留内缩，选中胶囊与槽等高 ⇒ 分段总高就是这 26px。 */
+    height: 26px;
     padding: 0 9px;
     font-size: 14px;
     line-height: 1;
-    color: #9c9c9c;
+    color: #b2b2b2;
     background: transparent;
+    border-radius: 999px;
     cursor: pointer;
     white-space: nowrap;
-}
-.seg-item + .seg-item {
-    border-left: 1px solid #4a4a4a;
 }
 .seg-item:hover {
     color: #d6d6d6;
@@ -304,6 +307,12 @@ summary {
     opacity: 0;
     pointer-events: none;
 }
+/* 选中：胶囊铺 #eeeeee（本面板最亮的白灰）+ 深字 #111 —— 与印前检查 v12.90 的 C 版一致。
+   v12.90 是"四版同屏比对后改选 C 版"：形状仍胶囊、几何不动，只把选中态换回"白底深字"，
+   中间档（比槽亮一档的灰胶囊）退役。这里照同一版走。
+   ⚠ 槽色仍用雪糕给的参考图取样值 #1a1a1a（不是印前的 #333）—— 本页底色是纯黑 #000，
+     印前那 #333 是配卡片 #1b1b1b 定的，搬过来会发闷。要跟印前完全同值就说一声。
+   ⚠ :hover 必须同色，否则停在已选项上会闪（v5.6 就踩过）。 */
 .seg-item.is-on {
     color: #111;
     background: #eeeeee;
@@ -744,3 +753,154 @@ input[type="number"]::-webkit-outer-spin-button {
     background: #4a4a4a;
     border-color: #5a5a5a;
 }
+
+/* ============================================================
+   v7.0: 剪切蒙版页（移植 ClipMaskCleaner v1.3.2 的 ①检测 数字行）
+   —— 三个数字块仿原版的三联统计，配色/描边/倒角跟随本面板
+   （卡片 #0d0d0d + 1px #2f2f2f + 8px 倒角，与输入框同档）。
+   ============================================================ */
+.cmc-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin: 0 0 6px;
+    font-size: 12px;
+    color: #8a8a8a;
+}
+.cmc-refresh {
+    color: #9a9a9a;
+    font-size: 12px;
+    cursor: pointer;
+    -webkit-user-select: none;
+    user-select: none;
+}
+.cmc-refresh:hover { color: #e6e6e6; }
+.cmc-nums {
+    display: flex;
+    gap: 8px;
+    margin: 0 0 2px;
+}
+.cmc-num {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 8px 4px 6px;
+    border: 1px solid #2f2f2f;
+    border-radius: 8px;
+    background: #0d0d0d;
+    text-align: center;
+}
+.cmc-num b {
+    display: block;
+    font-size: 20px;
+    line-height: 1.1;
+    font-weight: 600;
+    color: #e6e6e6;
+}
+.cmc-num.is-warn b { color: #e8b93e; }   /* 多余外框：待处理，用印前那支黄 */
+.cmc-num.is-blue b { color: #6aa9ff; }   /* 真实裁切：保留，用信息蓝 */
+.cmc-num.is-dim  b { color: #9a9a9a; }   /* 空大框：默认不动，压一档 */
+.cmc-num span {
+    display: block;
+    margin-top: 2px;
+    font-size: 11px;
+    color: #8a8a8a;
+    white-space: nowrap;
+}
+/* 本页纵向节奏：标题贴近自己的控件、与上一组拉开（同 #paneSwap 的做法） */
+#paneMask .block-label { margin: 14px 0 4px; }
+#paneMask .block-label:first-of-type { margin-top: 14px; }
+#paneMask .seg { margin: 0 0 6px; }
+#paneMask .check-inline { margin: 2px 0; }
+#paneMask .field { margin: 10px 0 0; }
+#paneMask .hint-line { margin: 8px 0 0; }
+/* 二次确认态：按钮转印前那支黄 + 深字，比红色「危险」轻一档（只是问一句，不是警告） */
+.panel-action.is-confirm {
+    background: #e8b93e;
+    border-color: #e8b93e;
+    color: #241a00;
+}
+.panel-action.is-confirm:hover { background: #f0c451; }
+/* ============================================================
+   v7.1: 书本画板页（jsx/book_artboard.jsx）
+   —— 字号与另几页同档：标签/复选框/输入/状态 14px、按钮 15px、辅助说明 12px。
+   ============================================================ */
+#paneBook .field label,
+#paneBook .input-unit .unit,
+#paneBook .check-row,
+#paneBook .status,
+#paneBook input[type="number"] {
+    font-size: 14px;
+}
+#paneBook .panel-action {
+    font-size: 15px;
+}
+#paneBook .check-inline { margin: 4px 0; }
+/* v7.3: 书本画板页去掉了说明长句(#paneBook .hint-line 规则随之删除) */
+/* ============================================================
+   v7.2: 书本画板页改直观版
+   —— 顶部实时预览（.bk-*）：按输入把每个画板画成一条横条，宽度按最大总宽统一比例；
+      书脊那一段加深并描边，方便一眼看出宽度变化。
+   —— 书脊厚度改成多行输入（.bk-spines），一行一个厚度。
+   ============================================================ */
+#paneBook .block-label { margin: 10px 0 4px; }
+#paneBook textarea.bk-spines {
+    height: 66px;
+    min-height: 66px;
+    margin: 0 0 8px;
+    font-family: Consolas, "Microsoft YaHei", monospace;
+    font-size: 14px;
+    line-height: 1.5;
+}
+.bk-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin: 0 0 6px;
+    font-size: 12px;
+    color: #8a8a8a;
+}
+.bk-sum { color: #9a9a9a; }
+.bk-preview {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0 0 12px;
+    padding: 8px;
+    border: 1px solid #2f2f2f;
+    border-radius: 8px;
+    background: #0d0d0d;
+    max-height: 188px;
+    overflow-y: auto;
+}
+.bk-empty { font-size: 12px; color: #8a8a8a; line-height: 1.6; padding: 2px; }
+.bk-empty.bk-bad { color: #f48771; }
+.bk-row { flex: none; }
+.bk-strip {
+    display: flex;
+    height: 30px;
+    border: 1px solid #3a3a3a;
+    border-radius: 4px;
+    overflow: hidden;
+}
+.bk-b {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    font-size: 10px;
+    line-height: 1;
+}
+.bk-b.l { background: #d2d2d2; color: #111; }   /* 封面 / 封底：浅 */
+.bk-b.d { background: #7a7a7a; color: #fff; }   /* 勒口：深 */
+.bk-b.s { background: #4a4a4a; color: #fff; box-shadow: inset 0 0 0 1px #9a9a9a; }  /* 书脊：不变厚度单独标出来 */
+.bk-cap {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 4px;
+    font-size: 12px;
+    color: #8a8a8a;
+}
+.bk-cap b { color: #e6e6e6; font-weight: 600; }

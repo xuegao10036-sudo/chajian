@@ -143,7 +143,10 @@
         }
         busy = true;
         if (options.button) options.button.disabled = true;
-        setStatus(options.runningText || "正在运行...", false, options.statusId);
+        // v7.0: silent —— 剪切蒙版页要的是 jsx 回的 JSON（自己画数字块与状态行），
+        // runner 只管加锁 / 超时兜底 / 回调，不往 #status 写任何东西。
+        // 缺省 false ⇒ 其余页签行为一字未变。
+        if (!options.silent) setStatus(options.runningText || "正在运行...", false, options.statusId);
 
         var finished = false;
         var timer = null;
@@ -156,7 +159,7 @@
             if (options.button) options.button.disabled = false;
             // v2.3: 业务失败由 jsx 通过结果协议标记; 传输层失败由调用方传 isError。
             var parsed = parseResult(rawText === undefined || rawText === null ? "" : String(rawText));
-            setStatus(withTotal(parsed, options), isError || parsed.error, options.statusId);
+            if (!options.silent) setStatus(withTotal(parsed, options), isError || parsed.error, options.statusId);
             if (typeof options.onDone === "function") options.onDone(parsed.text, parsed);
         }
 

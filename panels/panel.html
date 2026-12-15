@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <title>插件</title>
-    <link rel="stylesheet" href="../css/panel.css?v=6.8">
+    <link rel="stylesheet" href="../css/panel.css?v=7.4">
 </head>
 <body>
     <div class="wrap">
@@ -18,9 +18,13 @@
             <button class="tab" id="tabOrganize" onclick="switchTab('organize')">整理图片</button>
             <button class="tab" id="tabSwap" onclick="switchTab('swap')">换位置</button>
             <button class="tab" id="tabExpand" onclick="switchTab('expand')">扩展</button>
+            <!-- v7.0: 第六页签「剪切蒙版」—— 移植 ClipMaskCleaner v1.3.2（见 README「来源」） -->
+            <button class="tab" id="tabMask" onclick="switchTab('mask')">剪切蒙版</button>
+            <!-- v7.1: 第七页签「书本画板」—— 勒口 / 封底 / 书脊 / 封面 / 勒口 五块矩形 -->
+            <button class="tab" id="tabBook" onclick="switchTab('book')">书本画板</button>
             <!-- v6.1: 设置按钮挂在版本号上面（参考印前检查的齿轮位置） -->
             <button class="tab-set" id="btnSet" type="button" title="设置" aria-label="设置" onclick="openSettings()"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M19.14 12.94a7.07 7.07 0 0 0 .06-.94 7.07 7.07 0 0 0-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.03 7.03 0 0 0-1.63-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.59.24-1.13.56-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.72 8.84a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.62-.06.94s.02.63.06.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.3.6.22l2.39-.96c.5.38 1.04.7 1.63.94l.36 2.54c.04.24.25.42.5.42h3.84c.25 0 .46-.18.5-.42l.36-2.54c.59-.24 1.13-.56 1.63-.94l2.39.96c.22.08.47 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z" fill="currentColor"/></svg></button>
-            <span class="ver">v6.8</span>
+            <span class="ver">v7.4</span>
         </aside>
 
         <div class="panes">
@@ -211,11 +215,116 @@ BJ1023213B</textarea>
                 </div>
             </div>
         </section>
+
+        <!-- v7.0 (2026-12-15): 第六页签「剪切蒙版」—— 移植 ClipMaskCleaner v1.3.2（作者 Qiaoke LU）。
+             算法原样搬到 jsx/clipmask_cleaner.jsx，UI 按本面板重画：分段控件 / 复选框 / 胶囊按钮
+             与其它页签同一套语言。相对原版修了两处：①IGNORE_LOCK 在两个早退分支漏复位
+             ②跑完把用户原来的选区恢复（原版一律清空，面板会以为没选中、偷偷切回整个文档）。 -->
+        <section class="pane pane-off" id="paneMask">
+            <div class="cmc-head">
+                <span>检测</span>
+                <a class="cmc-refresh" id="cmcRefresh" title="重新统计，不修改文件">重新检测 ↻</a>
+            </div>
+            <div class="cmc-nums">
+                <div class="cmc-num is-warn" id="cmcFramesBox"><b id="nMaskFrames">–</b><span>多余外框</span></div>
+                <div class="cmc-num is-blue" id="cmcCropsBox"><b id="nMaskCrops">–</b><span>真实裁切</span></div>
+                <div class="cmc-num is-dim" id="cmcBigBox"><b id="nMaskBig">–</b><span>空大框</span></div>
+            </div>
+            <label class="block-label">方式<span class="label-note">清除外框只删没裁到东西的</span></label>
+            <div class="seg" id="maskModeSeg">
+                <label class="seg-item is-on" id="segMaskFrames">
+                    <input type="radio" name="maskMode" id="maskFrames" checked><span>清除外框</span>
+                </label>
+                <label class="seg-item" id="segMaskAll">
+                    <input type="radio" name="maskMode" id="maskAll"><span>全部释放 ⚠</span>
+                </label>
+            </div>
+            <label class="block-label">范围<span class="label-note">整个文档 / 只处理选中的</span></label>
+            <div class="seg" id="maskScopeSeg">
+                <label class="seg-item is-on" id="segMaskDoc">
+                    <input type="radio" name="maskScope" id="maskDoc" checked><span>整个文档</span>
+                </label>
+                <label class="seg-item" id="segMaskSel">
+                    <input type="radio" name="maskScope" id="maskSel"><span id="maskSelTxt">选中对象</span>
+                </label>
+            </div>
+            <div class="check-inline">
+                <label class="check-row"><input id="cmcUngroup" type="checkbox" checked><span>取消编组</span></label>
+                <label class="check-row"><input id="cmcBig" type="checkbox" checked><span>删无填色大框</span></label>
+            </div>
+            <div class="check-inline">
+                <label class="check-row"><input id="cmcUnlock" type="checkbox" checked><span>临时解锁</span></label>
+                <label class="check-row"><input id="cmcEmpty" type="checkbox" checked><span>清理空对象</span></label>
+            </div>
+            <div class="check-inline">
+                <label class="check-row"><input id="cmcOversized" type="checkbox"><span>画板大小外框</span></label>
+                <label class="check-row"><input id="cmcDelete" type="checkbox" checked><span>删蒙版路径</span></label>
+            </div>
+            <div class="field">
+                <label for="maskTol">容差</label>
+                <div class="input-unit">
+                    <input id="maskTol" type="number" min="0" max="100" step="0.1" value="0.5">
+                    <span class="unit">pt</span>
+                </div>
+            </div>
+            <p class="hint-line">改过名字的编组、带不透明度或混合模式的编组始终保留；判断不出的形状（文字蒙版等）一律保留。</p>
+            <p id="statusMask" class="status">就绪。</p>
+            <button class="panel-action" id="btnMask" onclick="maskRunClick()">清除多余外框</button>
+        </section>
+
+        <!-- v7.1 (2026-12-15): 第七页签「书本画板」—— 按封面宽/高、书脊厚度、勒口宽
+             生成画板（勒口 | 封底 | 书脊 | 封面 | 勒口），勒口/书脊深色、封面/封底浅色；
+             可选路径转参考线 / 新建文档 / 文字标注。脚本在 jsx/book_artboard.jsx。
+             v7.2 (2026-12-15): 改直观版 —— 顶部实时示意图（按当前输入画出将要生成的
+             每个画板）+ 书脊厚度改成多行输入（一行一个），一行生成一个画板、从上往下排。
+             v7.3 (2026-12-15): 去掉说明长句与全部出血逻辑；文字标注改到各块下方 + 左侧
+             （封面高），青色 C100；新增「C10 底框」勾选（每画板铺一块同尺寸 C10 矩形）。
+             v7.4 (2026-12-15): 画板上下间距 20mm → 40mm（横向/标注逻辑不变）。 -->
+        <section class="pane pane-off" id="paneBook">
+            <div class="bk-head">
+                <span>预览</span>
+                <span class="bk-sum" id="bkSum">–</span>
+            </div>
+            <div class="bk-preview" id="bkPreview"></div>
+            <div class="field">
+                <label for="bookCoverW">封面宽</label>
+                <div class="input-unit">
+                    <input id="bookCoverW" type="number" min="1" max="5000" step="0.1" value="170">
+                    <span class="unit">mm</span>
+                </div>
+            </div>
+            <div class="field">
+                <label for="bookCoverH">封面高</label>
+                <div class="input-unit">
+                    <input id="bookCoverH" type="number" min="1" max="5000" step="0.1" value="240">
+                    <span class="unit">mm</span>
+                </div>
+            </div>
+            <div class="field">
+                <label for="bookFlapW">勒口宽</label>
+                <div class="input-unit">
+                    <input id="bookFlapW" type="number" min="0" max="5000" step="0.1" value="70">
+                    <span class="unit">mm</span>
+                </div>
+            </div>
+            <label class="block-label" for="bookSpines">书脊厚度<span class="label-note">每行一个，单位 mm；一行一个画板</span></label>
+            <textarea id="bookSpines" class="bk-spines" placeholder="5.3&#10;7.9&#10;3.4">15</textarea>
+            <div class="check-inline">
+                <label class="check-row"><input id="bookGuides" type="checkbox"><span>路径转参考线</span></label>
+                <label class="check-row"><input id="bookNewDoc" type="checkbox"><span>新建文档</span></label>
+            </div>
+            <div class="check-inline">
+                <label class="check-row"><input id="bookNote" type="checkbox"><span>文字标注</span></label>
+                <label class="check-row"><input id="bookBase" type="checkbox"><span>C10 底框</span></label>
+            </div>
+            <p id="statusBook" class="status">就绪。</p>
+            <button class="panel-action" id="btnBook" onclick="bookRun()">生成书本画板</button>
+        </section>
         </div><!-- /.panes -->
 
     </div>
 
-    <!-- v6.1: 设置弹层 —— 调整六个模块的上下顺序 / 是否显示（草稿式：确认才落盘） -->
+    <!-- v6.1: 设置弹层 —— 调整七个模块的上下顺序 / 是否显示（草稿式：确认才落盘） -->
     <div class="set-mask hidden" id="setMask">
         <div class="set-modal">
             <p class="set-title">设置</p>
@@ -228,8 +337,8 @@ BJ1023213B</textarea>
             </div>
         </div>
     </div>
-    <script src="../js/CSInterface.js?v=6.8"></script>
-    <script src="../js/runner.js?v=6.8"></script>
+    <script src="../js/CSInterface.js?v=7.4"></script>
+    <script src="../js/runner.js?v=7.4"></script>
     <script>
         // v2.9: 合并面板的内联脚本。两段业务各自套上自己的 statusId —— 两个页签的 #status 不是同一个节点。
         // 默认值 5 与 jsx/organize_images.jsx 里的 DEFAULT_PER_ROW 保持一致(两边都兜底, 面板传空也不会跑飞)。
@@ -246,8 +355,8 @@ BJ1023213B</textarea>
         var currentTab = "barcode";
         function switchTab(which) {
             currentTab = which;
-            var tabs = { barcode: "tabBarcode", ean: "tabEan", organize: "tabOrganize", swap: "tabSwap", expand: "tabExpand" };
-            var panes = { barcode: "paneBarcode", ean: "paneEan", organize: "paneOrganize", swap: "paneSwap", expand: "paneExpand" };
+            var tabs = { barcode: "tabBarcode", ean: "tabEan", organize: "tabOrganize", swap: "tabSwap", expand: "tabExpand", mask: "tabMask", book: "tabBook" };
+            var panes = { barcode: "paneBarcode", ean: "paneEan", organize: "paneOrganize", swap: "paneSwap", expand: "paneExpand", mask: "paneMask", book: "paneBook" };
             Object.keys(tabs).forEach(function (k) {
                 document.getElementById(tabs[k]).className = "tab" + (k === which ? " is-on" : "");
                 document.getElementById(panes[k]).className = "pane" + (k === which ? "" : " pane-off");
@@ -256,6 +365,10 @@ BJ1023213B</textarea>
             if (which === "expand") {
                 cancelExpand();
                 refreshExpandScope();
+            }
+            // v7.0: 切到剪切蒙版页时先读一次文档信息（选中数）+ 检测一次，进来就有数
+            if (which === "mask") {
+                maskEnter();
             }
         }
 
@@ -266,7 +379,9 @@ BJ1023213B</textarea>
             { k: "ean",      n: "条码",     tab: "tabEan",      pane: "paneEan" },
             { k: "organize", n: "整理图片", tab: "tabOrganize", pane: "paneOrganize" },
             { k: "swap",     n: "换位置",   tab: "tabSwap",     pane: "paneSwap" },
-            { k: "expand",   n: "扩展",     tab: "tabExpand",   pane: "paneExpand" }
+            { k: "expand",   n: "扩展",     tab: "tabExpand",   pane: "paneExpand" },
+            { k: "mask",     n: "剪切蒙版", tab: "tabMask",     pane: "paneMask" },
+            { k: "book",     n: "书本画板", tab: "tabBook",     pane: "paneBook" }
         ];
         var TAB_KEY = "chajian.tabs.v1";
 
@@ -947,8 +1062,409 @@ BJ1023213B</textarea>
             });
         }
 
+        // ===== v7.0: 第六页签「剪切蒙版」 =====
+        // 算法在 jsx/clipmask_cleaner.jsx（移植 ClipMaskCleaner v1.3.2，作者 Qiaoke LU）。三个入口：
+        //   ZW_clipMaskInfo(p) → { hasDoc, docName, sel, items }   只读、很轻
+        //   ZW_clipMaskScan(p) → 检测数字（只读，不动对象）
+        //   ZW_clipMaskRun(p)  → 真处理
+        // 全部回 JSON，所以调 runner 时带 silent:true —— 状态行和数字块都由本页自己画。
+        var maskData = null;      // 最近一次检测结果（数字块按它算，和 jsx 的 counts 同口径）
+        var maskInfo = null;      // 最近一次文档信息（用来显示「选中 N 个」）
+        var maskArmTimer = 0;     // 「再点一次确认」的 3 秒计时器
+        var maskArmed = false;
+
+        function maskEl(id) { return document.getElementById(id); }
+        function maskScope() { return maskEl("maskSel").checked ? "selection" : "document"; }
+        function maskMode() { return maskEl("maskAll").checked ? "all" : "frames"; }
+
+        // 与 jsx 的 parseTol 同口径：空/负数/非数字退回 0.5，上限 100
+        function maskTol() {
+            var v = parseFloat(maskEl("maskTol").value);
+            if (isNaN(v) || v < 0) { v = 0.5; }
+            if (v > 100) { v = 100; }
+            return v;
+        }
+
+        function maskStatus(text, isError) {
+            var el = maskEl("statusMask");
+            if (!el) return;
+            el.textContent = text === undefined || text === null ? "" : String(text);
+            if (isError) { el.classList.add("is-error"); } else { el.classList.remove("is-error"); }
+        }
+
+        // CEP 桥接偶尔给字符串再包一层引号，runner 的 normalizeResult 已剥一层，这里只兜底
+        function maskParse(text) {
+            try { return JSON.parse(String(text)); } catch (e) { return null; }
+        }
+
+        function maskFatal(r) {
+            if (!r) return "执行失败：脚本没有返回结果，请重启 Illustrator 再试。";
+            if (r.fatal === "NO_DOC") return "请先打开文档。";
+            if (r.fatal === "NO_SELECTION") return "没有选中对象：先在画板上选东西，或把范围切回「整个文档」。";
+            return "脚本出错" + (r.msg ? "：" + r.msg : "，请重启 Illustrator 再试。");
+        }
+
+        // 与 jsx 侧 counts 同口径：画板大小外框归哪边，取决于「画板大小外框」开关
+        function maskCounts(r) {
+            var over = maskEl("cmcOversized").checked;
+            var layerKept = (r.layerMasks || 0) - (r.layerFrames || 0);
+            return {
+                frames: r.frames + (r.layerFrames || 0) + (over ? r.oversized : 0),
+                crops: r.crops + r.uncertain + layerKept + (over ? 0 : r.oversized),
+                big: r.bigFrames,
+                all: r.clipGroups + (r.layerMasks || 0)
+            };
+        }
+
+        function maskNums(r) {
+            var ids = ["nMaskFrames", "nMaskCrops", "nMaskBig"];
+            var boxes = ["cmcFramesBox", "cmcCropsBox", "cmcBigBox"];
+            var i;
+            for (i = 0; i < 3; i++) {
+                maskEl(ids[i]).textContent = "–";
+                maskEl(boxes[i]).title = "";
+            }
+            maskUpdateButton();
+            if (!r) return;
+            var c = maskCounts(r), over = maskEl("cmcOversized").checked;
+            maskEl("nMaskFrames").textContent = c.frames;
+            maskEl("nMaskCrops").textContent = c.crops;
+            maskEl("nMaskBig").textContent = c.big;
+
+            var t1 = ["什么都没裁到的外框，会被清除", "剪切组 " + r.clipGroups + "，其中嵌套 " + r.nested];
+            if (r.oversized) { t1.push("画板大小外框 " + r.oversized + (over ? "（已设为清除）" : "（默认保留，算在真实裁切）")); }
+            if (r.layerFrames) { t1.push("图层级多余外框 " + r.layerFrames); }
+            if (r.locked) { t1.push("在锁定/隐藏中 " + r.locked); }
+            if (r.framesSkipped) { t1.push("锁定/隐藏中的多余外框 " + r.framesSkipped + "（「临时解锁」已关，不处理）"); }
+            maskEl("cmcFramesBox").title = t1.join("\n");
+
+            var t2 = ["真正裁到内容的蒙版，会保留", "普通裁切 " + r.crops];
+            if (r.oversized && !over) { t2.push("画板大小外框 " + r.oversized + "（只裁出血）"); }
+            if (r.uncertain) { t2.push("文字蒙版/无法判断 " + r.uncertain); }
+            if (r.compoundMasks) { t2.push("复合路径蒙版 " + r.compoundMasks); }
+            if (r.textMasks) { t2.push("文字蒙版 " + r.textMasks); }
+            if ((r.layerMasks || 0) - (r.layerFrames || 0) > 0) { t2.push("图层级蒙版 " + (r.layerMasks - r.layerFrames)); }
+            maskEl("cmcCropsBox").title = t2.join("\n");
+
+            maskEl("cmcBigBox").title = "无填色无描边的矩形空框" +
+                (maskEl("cmcBig").checked ? "，会一起删除" : "（「删无填色大框」已关，不处理）");
+        }
+
+        // 主按钮文案跟方式和检测数字走；确认态由 maskArm 接管，这里不覆盖
+        function maskUpdateButton() {
+            var b = maskEl("btnMask");
+            if (!b || maskArmed) return;
+            var all = maskMode() === "all", r = maskData, n;
+            b.className = "panel-action" + (all ? " btn-danger" : "");
+            if (all) {
+                n = r ? maskCounts(r).all : 0;
+                b.textContent = n ? "全部释放 " + n + " 个" : "全部释放";
+                b.title = "⚠ 会露出被裁掉的内容 · Ctrl/Cmd+Z 可撤销";
+            } else {
+                n = r ? maskCounts(r).frames + (maskEl("cmcBig").checked ? maskCounts(r).big : 0) : 0;
+                b.textContent = r ? (n ? "清除 " + n + " 个多余外框" : "没有多余外框") : "清除多余外框";
+                b.title = "真实裁切会保留 · Ctrl/Cmd+Z 可撤销";
+            }
+        }
+
+        function maskSyncMode() {
+            maskEl("segMaskFrames").className = "seg-item" + (maskEl("maskFrames").checked ? " is-on" : "");
+            maskEl("segMaskAll").className = "seg-item" + (maskEl("maskAll").checked ? " is-on" : "");
+            maskUpdateButton();
+        }
+
+        function maskSyncScope() {
+            maskEl("segMaskDoc").className = "seg-item" + (maskEl("maskDoc").checked ? " is-on" : "");
+            maskEl("segMaskSel").className = "seg-item" + (maskEl("maskSel").checked ? " is-on" : "");
+        }
+
+        // 范围格显示「选中 N 个」；一个都没选就退回整个文档（原版也是这个做法）
+        function maskScopeLabel() {
+            var n = maskInfo ? maskInfo.sel : 0;
+            var txt = maskEl("maskSelTxt");
+            if (txt) { txt.textContent = n > 0 ? "选中 " + n : "选中对象"; }
+            if (n === 0 && maskEl("maskSel").checked) {
+                maskEl("maskDoc").checked = true;
+                maskSyncScope();
+            }
+        }
+
+        function maskScan(quiet) {
+            if (!window.__adobe_cep__) { maskStatus("浏览器预览模式，读不到 Illustrator。", true); return; }
+            runZWFunction("clipmask_cleaner.jsx", "ZW_clipMaskScan", {
+                scope: maskScope(), tol: maskTol(), unlock: maskEl("cmcUnlock").checked
+            }, {
+                silent: true,
+                statusId: "statusMask",
+                timeout: 120000,
+                onDone: function (text) {
+                    var r = maskParse(text);
+                    if (!r) { if (!quiet) maskStatus("检测失败：脚本没有返回结果。", true); return; }
+                    if (!r.ok) { maskData = null; maskNums(null); if (!quiet) maskStatus(maskFatal(r), true); return; }
+                    maskData = r;
+                    maskNums(r);
+                    if (!quiet) {
+                        maskStatus((r.docName || "") + " · " + (r.scope === "selection" ? "选中对象" : "整个文档") +
+                            " · " + (r.ms / 1000).toFixed(1) + "s");
+                    }
+                }
+            });
+        }
+
+        // 进页面 / 点「重新检测」：先读 info（拿选中数），再检测
+        function maskEnter() {
+            maskCancelArm();
+            if (!window.__adobe_cep__) { maskStatus("浏览器预览模式，读不到 Illustrator。", true); return; }
+            runZWFunction("clipmask_cleaner.jsx", "ZW_clipMaskInfo", {}, {
+                silent: true,
+                statusId: "statusMask",
+                timeout: 30000,
+                onDone: function (text) {
+                    var inf = maskParse(text);
+                    if (!inf || !inf.ok) { maskStatus("读不到文档信息，请重启 Illustrator 再试。", true); return; }
+                    maskInfo = inf;
+                    maskScopeLabel();
+                    if (!inf.hasDoc) { maskData = null; maskNums(null); maskStatus("请先打开文档。", true); return; }
+                    maskScan(false);
+                }
+            });
+        }
+
+        function maskCancelArm() {
+            if (maskArmTimer) { clearTimeout(maskArmTimer); maskArmTimer = 0; }
+            if (maskArmed) { maskArmed = false; maskUpdateButton(); }
+        }
+
+        // 碰不得的组合要求点第二次：整个文档，或「全部释放」（原来只对文档拦，选中范围直接跑）
+        function maskNeedConfirm() {
+            return maskMode() === "all" || maskScope() === "document";
+        }
+
+        function maskRunClick() {
+            if (!maskNeedConfirm()) { maskRun(); return; }
+            var b = maskEl("btnMask");
+            if (!maskArmed) {
+                maskArmed = true;
+                b.className = "panel-action is-confirm";
+                b.textContent = "再点一次确认";
+                b.title = maskScope() === "document"
+                    ? "会处理整个文档 · Ctrl/Cmd+Z 可撤销"
+                    : "会露出被裁掉的内容 · Ctrl/Cmd+Z 可撤销";
+                maskArmTimer = setTimeout(function () { maskArmTimer = 0; maskCancelArm(); }, 3000);
+                return;
+            }
+            maskCancelArm();
+            maskRun();
+        }
+
+        function maskRenderRun(r) {
+            var all = r.mode === "all", txt = "", done, kept;
+            if (r.scope === "selection") { txt = "选中对象 · "; }
+            if (!all) {
+                done = r.framesRemoved + r.oversizedRemoved + r.bigFrames + r.layerMasks;
+                kept = r.cropsKept + r.uncertainKept + r.layerMasksKept;
+                txt += (done || r.found) ? ("已清除 " + done + " · 保留 " + kept) : "没有可清除的外框";
+            } else {
+                txt += "已释放 " + (r.released + r.layerMasks) + " · 删路径 " + r.pathsDeleted;
+            }
+            txt += " · " + (r.ms / 1000).toFixed(1) + "s";
+            if (r.errorCount) {
+                var e0 = (r.errors && r.errors[0]) || null;
+                txt += "\n⚠ " + r.errorCount + " 条出错";
+                if (e0) { txt += "：" + (e0.code || "") + (e0.item ? " · " + e0.item : ""); }
+            }
+            maskStatus(txt, !!r.errorCount);
+        }
+
+        function maskRun() {
+            if (!window.__adobe_cep__) { maskStatus("浏览器预览模式，读不到 Illustrator。", true); return; }
+            runZWFunction("clipmask_cleaner.jsx", "ZW_clipMaskRun", {
+                scope: maskScope(),
+                mode: maskMode(),
+                deleteMask: maskEl("cmcDelete").checked,
+                ungroup: maskEl("cmcUngroup").checked,
+                unlock: maskEl("cmcUnlock").checked,
+                cleanEmpty: maskEl("cmcEmpty").checked,
+                bigFrames: maskEl("cmcBig").checked,
+                oversized: maskEl("cmcOversized").checked,
+                tol: maskTol(),
+                keepNamed: true
+            }, {
+                silent: true,
+                button: maskEl("btnMask"),
+                statusId: "statusMask",
+                // 大稿整篇扫 + 多轮，给足 5 分钟，别误报超时
+                timeout: 300000,
+                onDone: function (text) {
+                    var r = maskParse(text);
+                    if (!r) { maskStatus("执行失败：脚本没有返回结果。", true); return; }
+                    if (!r.ok) { maskStatus(maskFatal(r), true); return; }
+                    maskRenderRun(r);
+                    // 跑完只重数数字、不覆盖刚写好的结果行
+                    maskScan(true);
+                }
+            });
+        }
+
+        function bindMaskPage() {
+            if (!maskEl("btnMask")) return;
+            var modes = ["maskFrames", "maskAll"], i;
+            for (i = 0; i < modes.length; i++) {
+                maskEl(modes[i]).onchange = function () { maskCancelArm(); maskSyncMode(); };
+            }
+            maskEl("maskDoc").onchange = function () { maskCancelArm(); maskSyncScope(); maskScan(false); };
+            maskEl("maskSel").onchange = function () { maskCancelArm(); maskSyncScope(); maskScan(false); };
+            maskEl("cmcUnlock").onchange = function () { maskScan(false); };
+            maskEl("cmcOversized").onchange = function () { maskNums(maskData); };
+            maskEl("cmcBig").onchange = function () { maskNums(maskData); };
+            maskEl("maskTol").onchange = function () { maskScan(false); };
+            maskEl("cmcRefresh").onclick = function () { maskEnter(); };
+            maskEl("btnMask").onclick = maskRunClick;
+            maskSyncMode();
+            maskSyncScope();
+            maskNums(null);
+        }
+
+        // ===== v7.1/v7.2/v7.3: 第七页签「书本画板」 =====
+        // 脚本 jsx/book_artboard.jsx（ZW_bookArtboardRun）。前端只做三件事：
+        //   1) bookRead()   读并校验输入（封面宽/高、勒口宽、书脊厚度每行一个）；
+        //   2) bookSyncPreview() 按输入实时画出「从上往下要生成的每个画板」示意条；
+        //   3) bookRun()    把 spines 拼成一行一个字符串交给 jsx。
+        var BOOK_MAX_MM = 5000;
+        var BOOK_MAX_SPINES = 50;
+
+        function bookEl(id) { return document.getElementById(id); }
+
+        function bookNum(n) { return String(Math.round(n * 100) / 100); }
+
+        function bookStatus(text, isError) {
+            var el = bookEl("statusBook");
+            if (!el) return;
+            el.textContent = text === undefined || text === null ? "" : String(text);
+            if (isError) el.classList.add("is-error");
+            else el.classList.remove("is-error");
+        }
+
+        // 书脊厚度：一行一个；空行忽略，也容错按空格/逗号分隔
+        function bookParseSpines() {
+            var raw = bookEl("bookSpines") ? bookEl("bookSpines").value : "";
+            var lines = String(raw).split(/[\r\n,;、，；\s]+/);
+            var vals = [], bad = 0, i, s, v;
+            for (i = 0; i < lines.length; i++) {
+                s = lines[i];
+                if (!s) continue;
+                v = parseFloat(s);
+                if (isNaN(v) || v <= 0 || v > BOOK_MAX_MM) { bad++; continue; }
+                vals.push(v);
+            }
+            return { vals: vals, bad: bad };
+        }
+
+        // 读全部输入：返回 { ok:true, coverW, coverH, flapW, spines: [..] } 或 { ok:false, msg }
+        function bookRead() {
+            var cw = parseFloat(bookEl("bookCoverW").value);
+            var ch = parseFloat(bookEl("bookCoverH").value);
+            var fw = parseFloat(bookEl("bookFlapW").value);
+            if (isNaN(cw) || cw <= 0 || cw > BOOK_MAX_MM) return { ok: false, msg: "封面宽要大于 0，且不超过 " + BOOK_MAX_MM + "mm。" };
+            if (isNaN(ch) || ch <= 0 || ch > BOOK_MAX_MM) return { ok: false, msg: "封面高要大于 0，且不超过 " + BOOK_MAX_MM + "mm。" };
+            if (isNaN(fw) || fw < 0 || fw > BOOK_MAX_MM) return { ok: false, msg: "勒口宽不能小于 0，且不超过 " + BOOK_MAX_MM + "mm。" };
+            var sp = bookParseSpines();
+            if (sp.bad > 0) return { ok: false, msg: "书脊厚度里有 " + sp.bad + " 行不是有效数字（要大于 0、不超过 " + BOOK_MAX_MM + "mm）。" };
+            if (!sp.vals.length) return { ok: false, msg: "请至少输入一个书脊厚度（每行一个，单位 mm）。" };
+            if (sp.vals.length > BOOK_MAX_SPINES) return { ok: false, msg: "书脊厚度最多 " + BOOK_MAX_SPINES + " 行。" };
+            return { ok: true, coverW: cw, coverH: ch, flapW: fw, spines: sp.vals };
+        }
+
+        // 预览里的一段：宽度按「所有画板里最大的总宽」统一比例换算成百分比，太窄也给一点宽度
+        function bookSeg(cls, w, total, label) {
+            var pct = total > 0 ? (w / total * 100) : 0;
+            if (pct > 0 && pct < 0.8) pct = 0.8;
+            var txt = "";
+            if (pct >= 7) txt = label;
+            else if (pct >= 3.5) txt = label.split(" ")[0];
+            return '<div class="bk-b ' + cls + '" style="width:' + pct.toFixed(3) + '%">' + txt + '</div>';
+        }
+
+        // 实时预览：顶部画出每个书脊厚度对应的画板示意条（从上往下，和生成顺序一致）
+        function bookSyncPreview() {
+            var box = bookEl("bkPreview");
+            if (!box) return;
+            var r = bookRead();
+            var sum = bookEl("bkSum");
+            var btn = bookEl("btnBook");
+            if (!r.ok) {
+                box.innerHTML = '<div class="bk-empty bk-bad">' + r.msg + '</div>';
+                if (sum) sum.textContent = "–";
+                if (btn) btn.textContent = "生成书本画板";
+                return;
+            }
+            var base = r.flapW * 2 + r.coverW * 2;
+            var maxTotal = base;
+            var i, s, tw;
+            for (i = 0; i < r.spines.length; i++) {
+                tw = base + r.spines[i];
+                if (tw > maxTotal) maxTotal = tw;
+            }
+            var html = "";
+            for (i = 0; i < r.spines.length; i++) {
+                s = r.spines[i];
+                tw = base + s;
+                html += '<div class="bk-row">'
+                    + '<div class="bk-strip">'
+                    + (r.flapW > 0 ? bookSeg("d", r.flapW, maxTotal, "勒口 " + bookNum(r.flapW)) : "")
+                    + bookSeg("l", r.coverW, maxTotal, "封底 " + bookNum(r.coverW))
+                    + bookSeg("d s", s, maxTotal, "书脊")
+                    + bookSeg("l", r.coverW, maxTotal, "封面 " + bookNum(r.coverW))
+                    + (r.flapW > 0 ? bookSeg("d", r.flapW, maxTotal, "勒口 " + bookNum(r.flapW)) : "")
+                    + '</div>'
+                    + '<div class="bk-cap"><span>第 ' + (i + 1) + ' 个 · 书脊 <b>' + bookNum(s) + '</b> mm</span>'
+                    + '<span>总宽 <b>' + bookNum(tw) + '</b> mm</span></div>'
+                    + '</div>';
+            }
+            box.innerHTML = html;
+            if (sum) sum.textContent = r.spines.length + " 个画板 · 高 " + bookNum(r.coverH) + "mm";
+            if (btn) btn.textContent = r.spines.length > 1 ? ("生成 " + r.spines.length + " 个画板") : "生成书本画板";
+        }
+
+        function bookRun() {
+            var r = bookRead();
+            if (!r.ok) {
+                bookStatus(r.msg, true);
+                return;
+            }
+            runZWFunction("book_artboard.jsx", "ZW_bookArtboardRun", {
+                coverW: r.coverW,
+                coverH: r.coverH,
+                flapW: r.flapW,
+                spines: r.spines.join("\n"),
+                asGuides: bookEl("bookGuides").checked,
+                newDoc: bookEl("bookNewDoc").checked,
+                annotate: bookEl("bookNote").checked,
+                baseRect: bookEl("bookBase").checked
+            }, {
+                button: bookEl("btnBook"),
+                statusId: "statusBook",
+                runningText: "正在生成书本画板...",
+                timeout: 60000
+            });
+        }
+
+        function bindBookPage() {
+            if (!bookEl("btnBook")) return;
+            var ids = ["bookCoverW", "bookCoverH", "bookFlapW", "bookSpines"], i, el;
+            for (i = 0; i < ids.length; i++) {
+                el = bookEl(ids[i]);
+                if (!el) continue;
+                el.addEventListener("input", bookSyncPreview);
+                el.addEventListener("change", bookSyncPreview);
+            }
+            bookSyncPreview();
+        }
+
         // v6.1: 启动时按存档重排/隐藏页签，并接上设置弹层
         bindSettings();
+        bindMaskPage();
+        bindBookPage();
         applyTabLayout();
     </script>
 </body>

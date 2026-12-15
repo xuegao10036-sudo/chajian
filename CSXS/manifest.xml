@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- ⚠ 这里的 Version 是 CEP 清单 schema 版本, 只能是 4.0/5.0/6.0/7.0(CEP 9+ 用 7.0),
+     不是插件版本号! 写成 7.1/7.2 会让 CEP 报 Unsupported Manifest version 并整包不加载。
+     插件版本看 ExtensionBundleVersion / 下面 Extension 的 Version。2026-12-15 hotfix。 -->
 <ExtensionManifest Version="7.0"
     ExtensionBundleId="chajian"
-    ExtensionBundleVersion="6.8.0"
+    ExtensionBundleVersion="7.4.0"
     ExtensionBundleName="chajian"
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
 
@@ -47,9 +50,22 @@
          (第一个/左侧): 交换前等比缩放另一个对象, 缩放后重取边界再算位移。
          2026-12-08 (v5.9 之后): 按雪糕要求整体改名 —— 源码文件夹 wuliuma → chajian,
          BundleId / BundleName / Extension Id 全部跟到 chajian(.combo), 菜单名「物流码」→「插件」,
-         CEP 部署目录 extensions\wuliuma → extensions\chajian, GitHub 仓库同名 chajian。 -->
+         CEP 部署目录 extensions\wuliuma → extensions\chajian, GitHub 仓库同名 chajian。
+         2026-12-15 (v7.0): 新增第六页签「剪切蒙版」—— 移植 ClipMaskCleaner v1.3.2 (作者 Qiaoke LU):
+         算法整份搬到 jsx/clipmask_cleaner.jsx(命名空间 CMR → ZWCM, 避免与独立版撞名),
+         入口改成 ZW_clipMaskInfo / ZW_clipMaskScan / ZW_clipMaskRun; 顺手修两处:
+         ①IGNORE_LOCK 在 scan 的早退分支漏复位 ②run 结束后恢复用户选区。
+         UI 按本面板重画, 未沿用原版的步骤卡与独立设置抽屉。
+         2026-12-15 (v7.1): 新增第七页签「书本画板」—— 按封面宽/高、书脊宽、勒口宽生成
+         5 块矩形(勒口|封底|书脊|封面|勒口)与一块总画板, 可选路径转参考线 / 新建文档 /
+         文字标注; 脚本 jsx/book_artboard.jsx, 入口 ZW_bookArtboardRun。
+         2026-12-15 (v7.2): 书本画板页改直观版 —— 顶部实时预览示意图; 书脊厚度改成
+         每行一个的多行输入, 一行厚度生成一个画板, 画板从上往下依次排列。
+         2026-12-15 (v7.3): 书本画板去出血逻辑与说明长句; 文字标注改到各块下方 + 左侧
+         (封面高), 青色 C100; 勒口 0 不写勒口宽标注; 新增「C10 底框」勾选(同尺寸 C10 矩形)。
+         2026-12-15 (v7.4): 画板上下间距 20mm → 40mm(横向位置与标注不变)。 -->
     <ExtensionList>
-        <Extension Id="chajian.combo" Version="6.8.0" />
+        <Extension Id="chajian.combo" Version="7.4.0" />
     </ExtensionList>
 
     <ExecutionEnvironment>

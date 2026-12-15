@@ -49,9 +49,13 @@ rem v5.7: fourth tab "swap objects" (adapted from SwapObjects.jsx, MIT)
 if not exist "%DEST%\jsx\swap_objects_panel.jsx"        set "FAIL=1"
 rem v5.8: fifth tab "expand" (Object > Expand, fill + stroke only)
 if not exist "%DEST%\jsx\expand_paths_panel.jsx"        set "FAIL=1"
+rem v7.0: sixth tab "clip mask cleaner" (ported from ClipMaskCleaner v1.3.2 by Qiaoke LU)
+if not exist "%DEST%\jsx\clipmask_cleaner.jsx"           set "FAIL=1"
+rem v7.1: seventh tab "book artboard" (cover / spine / flap blocks)
+if not exist "%DEST%\jsx\book_artboard.jsx"             set "FAIL=1"
 if not exist "%DEST%\panels\panel.html"                 set "FAIL=1"
 if defined FAIL echo       FAILED - see TROUBLESHOOTING below.
-if not defined FAIL echo       OK - 10 files copied.
+if not defined FAIL echo       OK - 12 files copied.
 
 echo.
 echo [2/3] Enable CEP debug mode (required for unsigned extensions)
