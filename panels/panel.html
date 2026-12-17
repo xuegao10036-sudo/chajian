@@ -3,7 +3,13 @@
 <head>
     <meta charset="utf-8">
     <title>插件</title>
-    <link rel="stylesheet" href="../css/panel.css?v=7.4">
+    <script>
+    /* v7.9: 样式表带加载时间戳（document.write 同步写入）—— 点「刷新」重载面板时绕过 CEF 缓存，读到盘上最新文件 */
+    (function () {
+        var t = Date.now();
+        document.write('<link rel="stylesheet" href="../css/panel.css?v=7.9&t=' + t + '">');
+    })();
+    </script>
 </head>
 <body>
     <div class="wrap">
@@ -22,9 +28,12 @@
             <button class="tab" id="tabMask" onclick="switchTab('mask')">剪切蒙版</button>
             <!-- v7.1: 第七页签「书本画板」—— 勒口 / 封底 / 书脊 / 封面 / 勒口 五块矩形 -->
             <button class="tab" id="tabBook" onclick="switchTab('book')">书本画板</button>
+            <!-- v7.9: 刷新按钮挂在设置齿轮上面 —— 更新插件后点一下重载面板，不用重启 Illustrator
+                 v7.9.2: 图标加粗放大到 17px + 0.8 描边，视觉分量对齐同排的设置齿轮（原 16px 细线偏轻） -->
+            <button class="tab-set tab-refresh" id="btnReload" type="button" title="刷新面板（更新插件后点这里，不用重启 Illustrator）" aria-label="刷新面板" onclick="reloadPanel()"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M17.65 6.35A7.95 7.95 0 0 0 12 4a8 8 0 1 0 7.75 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" fill="currentColor" stroke="currentColor" stroke-width="0.8" stroke-linejoin="round"/></svg></button>
             <!-- v6.1: 设置按钮挂在版本号上面（参考印前检查的齿轮位置） -->
             <button class="tab-set" id="btnSet" type="button" title="设置" aria-label="设置" onclick="openSettings()"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M19.14 12.94a7.07 7.07 0 0 0 .06-.94 7.07 7.07 0 0 0-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.03 7.03 0 0 0-1.63-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.59.24-1.13.56-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.72 8.84a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.62-.06.94s.02.63.06.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.3.6.22l2.39-.96c.5.38 1.04.7 1.63.94l.36 2.54c.04.24.25.42.5.42h3.84c.25 0 .46-.18.5-.42l.36-2.54c.59-.24 1.13-.56 1.63-.94l2.39.96c.22.08.47 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z" fill="currentColor"/></svg></button>
-            <span class="ver">v7.4</span>
+            <span class="ver">v7.9</span>
         </aside>
 
         <div class="panes">
@@ -230,13 +239,13 @@ BJ1023213B</textarea>
                 <div class="cmc-num is-blue" id="cmcCropsBox"><b id="nMaskCrops">–</b><span>真实裁切</span></div>
                 <div class="cmc-num is-dim" id="cmcBigBox"><b id="nMaskBig">–</b><span>空大框</span></div>
             </div>
-            <label class="block-label">方式<span class="label-note">清除外框只删没裁到东西的</span></label>
+            <label class="block-label">方式<span class="label-note" id="maskModeNote">清除外框只删没裁到东西的</span></label>
             <div class="seg" id="maskModeSeg">
                 <label class="seg-item is-on" id="segMaskFrames">
                     <input type="radio" name="maskMode" id="maskFrames" checked><span>清除外框</span>
                 </label>
                 <label class="seg-item" id="segMaskAll">
-                    <input type="radio" name="maskMode" id="maskAll"><span>全部释放 ⚠</span>
+                    <input type="radio" name="maskMode" id="maskAll"><span>全部释放</span>
                 </label>
             </div>
             <label class="block-label">范围<span class="label-note">整个文档 / 只处理选中的</span></label>
@@ -253,12 +262,12 @@ BJ1023213B</textarea>
                 <label class="check-row"><input id="cmcBig" type="checkbox" checked><span>删无填色大框</span></label>
             </div>
             <div class="check-inline">
-                <label class="check-row"><input id="cmcUnlock" type="checkbox" checked><span>临时解锁</span></label>
-                <label class="check-row"><input id="cmcEmpty" type="checkbox" checked><span>清理空对象</span></label>
+                <label class="check-row" title="处理前临时解开锁定的对象，处理完再锁回去"><input id="cmcUnlock" type="checkbox" checked><span>临时解锁</span></label>
+                <label class="check-row" title="清掉没有可见内容的空编组、空路径"><input id="cmcEmpty" type="checkbox" checked><span>清理空对象</span></label>
             </div>
             <div class="check-inline">
-                <label class="check-row"><input id="cmcOversized" type="checkbox"><span>画板大小外框</span></label>
-                <label class="check-row"><input id="cmcDelete" type="checkbox" checked><span>删蒙版路径</span></label>
+                <label class="check-row" title="把与画板同尺寸、又没裁到内容的框也算进多余外框"><input id="cmcOversized" type="checkbox"><span>画板大小外框</span></label>
+                <label class="check-row" title="只在「全部释放」时生效：释放后把原来的蒙版路径一并删掉"><input id="cmcDelete" type="checkbox" checked><span>删蒙版路径</span></label>
             </div>
             <div class="field">
                 <label for="maskTol">容差</label>
@@ -279,13 +288,12 @@ BJ1023213B</textarea>
              每个画板）+ 书脊厚度改成多行输入（一行一个），一行生成一个画板、从上往下排。
              v7.3 (2026-12-15): 去掉说明长句与全部出血逻辑；文字标注改到各块下方 + 左侧
              （封面高），青色 C100；新增「C10 底框」勾选（每画板铺一块同尺寸 C10 矩形）。
-             v7.4 (2026-12-15): 画板上下间距 20mm → 40mm（横向/标注逻辑不变）。 -->
+             v7.4 (2026-12-15): 画板上下间距 20mm → 40mm（横向/标注逻辑不变）。
+             v7.5 (2026-12-16): 去掉顶部预览整块；书脊厚度输入框右侧加一列只读「总宽 xxmm」
+             （每行书脊对应一行总宽，随输入实时更新）。
+             v7.6 (2026-12-16): 总宽列与书脊框一起长高（3~12 行，超出两列同步滚动）；书脊框禁用
+             拖拽改高。全设置控件记忆（方案 A）+ 设置弹层「恢复默认」。 -->
         <section class="pane pane-off" id="paneBook">
-            <div class="bk-head">
-                <span>预览</span>
-                <span class="bk-sum" id="bkSum">–</span>
-            </div>
-            <div class="bk-preview" id="bkPreview"></div>
             <div class="field">
                 <label for="bookCoverW">封面宽</label>
                 <div class="input-unit">
@@ -307,15 +315,25 @@ BJ1023213B</textarea>
                     <span class="unit">mm</span>
                 </div>
             </div>
-            <label class="block-label" for="bookSpines">书脊厚度<span class="label-note">每行一个，单位 mm；一行一个画板</span></label>
-            <textarea id="bookSpines" class="bk-spines" placeholder="5.3&#10;7.9&#10;3.4">15</textarea>
+            <label class="block-label" for="bookSpines">书脊厚度<span class="label-note">每行一个，单位 mm</span></label>
+            <div class="bk-spine-wrap">
+                <textarea id="bookSpines" class="bk-spines" placeholder="5.3&#10;7.9&#10;3.4">15</textarea>
+                <div class="bk-totals" id="bkTotals" aria-label="总宽（只读）"></div>
+            </div>
             <div class="check-inline">
                 <label class="check-row"><input id="bookGuides" type="checkbox"><span>路径转参考线</span></label>
                 <label class="check-row"><input id="bookNewDoc" type="checkbox"><span>新建文档</span></label>
             </div>
             <div class="check-inline">
                 <label class="check-row"><input id="bookNote" type="checkbox"><span>文字标注</span></label>
-                <label class="check-row"><input id="bookBase" type="checkbox"><span>C10 底框</span></label>
+            </div>
+            <!-- v7.8.2: 整版底框单独一行 + 右侧外扩输入框（默认上下左右各多 3mm，0 = 正好同画板） -->
+            <div class="check-inline">
+                <label class="check-row" title="每个画板先铺一块 C10（浅青）矩形垫底，压在所有块最下面；右侧数字 = 上下左右各多出多少 mm"><input id="bookBase" type="checkbox"><span>整版底框（C10）</span></label>
+                <div class="input-unit bk-pad">
+                    <input id="bookBasePad" type="number" min="0" max="100" step="0.1" value="3" title="底框上下左右各外扩的毫米数（默认 3）" aria-label="底框四周各外扩 mm">
+                    <span class="unit">mm</span>
+                </div>
             </div>
             <p id="statusBook" class="status">就绪。</p>
             <button class="panel-action" id="btnBook" onclick="bookRun()">生成书本画板</button>
@@ -328,17 +346,23 @@ BJ1023213B</textarea>
     <div class="set-mask hidden" id="setMask">
         <div class="set-modal">
             <p class="set-title">设置</p>
-            <p class="set-sub">勾选 = 显示；↑ ↓ 调整上下顺序。点「确认」才保存。</p>
+            <p class="set-sub">勾选 = 显示；按住右侧圆点拖动调整顺序。点「确认」才保存。</p>
             <div class="set-list" id="setList"></div>
             <div class="set-btns">
-                <button class="set-btn" id="setReset" type="button">重置默认</button>
+                <button class="set-btn" id="setReset" type="button" title="清掉记住的各页选项，并把页签顺序/显隐恢复默认">恢复默认</button>
                 <button class="set-btn" id="setClose" type="button">关闭</button>
                 <button class="set-btn set-ok" id="setOk" type="button">确认</button>
             </div>
         </div>
     </div>
-    <script src="../js/CSInterface.js?v=7.4"></script>
-    <script src="../js/runner.js?v=7.4"></script>
+    <script>
+    /* v7.9: 两个外链脚本也带加载时间戳（document.write 同步插入，保证在主脚本之前执行） */
+    (function () {
+        var t = Date.now();
+        document.write('<script src="../js/CSInterface.js?v=7.9&t=' + t + '"><\/script>' +
+            '<script src="../js/runner.js?v=7.9&t=' + t + '"><\/script>');
+    })();
+    </script>
     <script>
         // v2.9: 合并面板的内联脚本。两段业务各自套上自己的 statusId —— 两个页签的 #status 不是同一个节点。
         // 默认值 5 与 jsx/organize_images.jsx 里的 DEFAULT_PER_ROW 保持一致(两边都兜底, 面板传空也不会跑飞)。
@@ -349,6 +373,19 @@ BJ1023213B</textarea>
         var GAP_DEFAULT = 5;
         var GAP_MIN = 0;
         var GAP_MAX = 50;
+
+        // v7.9: 刷新面板 —— 带时间戳重载 panel.html（样式 / 外链脚本由页首脚本再带 &t= 时间戳，
+        //   绕过 CEF 缓存读到盘上最新文件）。更新插件后点一下右下角 ↻ 即可，不用重启 Illustrator。
+        //   （各页 jsx 本来就是每次运行 $.evalFile 现读，改完即生效；只有面板 HTML/CSS/JS 需要这一步。）
+        function reloadPanel() {
+            try {
+                var u = new URL(location.href);
+                u.searchParams.set("reload", String(Date.now()));
+                location.replace(u.href);
+            } catch (e) {
+                try { location.reload(); } catch (e2) { }
+            }
+        }
 
         // v5.8: 五个页签（物流码 / 条码 / 整理图片 / 换位置 / 扩展）；沿用表驱动写法（纯 class 切换、零重渲染）。
         // v6.1: 页签顺序/显隐可以在设置里改，记住当前页用于隐藏后自动跳走。
@@ -446,14 +483,17 @@ BJ1023213B</textarea>
             try { localStorage.setItem(TAB_KEY, JSON.stringify(tabState)); } catch (e) { }
         }
 
-        // 按存档重排页签按钮（插到齿轮前），再隐藏关掉的模块；当前页被关掉就自动跳到第一个可见页
+        // 按存档重排页签按钮（插到栏底工具组最前面），再隐藏关掉的模块；当前页被关掉就自动跳到第一个可见页
+        // v7.9.1: 刷新按钮也在齿轮上面 —— 锚点要用刷新按钮（没有才退回齿轮），
+        //   否则页签会被插到齿轮前 = 跑到刷新按钮下面，刷新键就跑到侧栏最上面去了。
         function applyTabLayout() {
             var bar = document.querySelector(".tabbar"), gear = document.getElementById("btnSet");
+            var anchor = document.getElementById("btnReload") || gear;
             var i, m, el;
             for (i = 0; i < tabState.order.length; i++) {
                 m = moduleByKey(tabState.order[i]);
                 el = m ? document.getElementById(m.tab) : null;
-                if (el && gear) bar.insertBefore(el, gear);
+                if (el && anchor) bar.insertBefore(el, anchor);
             }
             for (i = 0; i < MODULES.length; i++) {
                 el = document.getElementById(MODULES[i].tab);
@@ -464,9 +504,13 @@ BJ1023213B</textarea>
 
         // 设置弹层用草稿：改动只落在 setDraft，确认才写回 tabState
         var setDraft = null;
+        // v7.7: 点过「恢复默认」先只记个标记 —— 和各页选项的恢复一起留到「确认」才真正执行，
+        //   点「关闭」整体放弃（原来点恢复默认当场就清掉选项，和「点确认才保存」对不上）。
+        var setResetPending = false;
 
         function openSettings() {
             setDraft = { order: tabState.order.slice(), off: tabState.off.slice() };
+            setResetPending = false;
             drawSetRows();
             document.getElementById("setMask").className = "set-mask";
         }
@@ -561,13 +605,17 @@ BJ1023213B</textarea>
         }
 
         function closeSettings(commit) {
+            // v7.7: 「恢复默认」的标记也只在点「确认」时生效；点「关闭」/点遮罩放弃时一起丢掉
+            var doReset = !!(commit && setDraft && setResetPending);
             if (commit && setDraft) {
                 tabState = { order: setDraft.order.slice(), off: setDraft.off.slice() };
                 saveTabState();
                 applyTabLayout();
             }
+            setResetPending = false;
             setDraft = null;
             document.getElementById("setMask").className = "set-mask hidden";
+            if (doReset) resetState();
         }
 
         function commitSettings() {
@@ -591,6 +639,7 @@ BJ1023213B</textarea>
             reset.onclick = function () {
                 if (!setDraft) return;
                 setDraft = defaultTabState();
+                setResetPending = true;   // v7.7: 只改草稿；点「确认」时 closeSettings 才真正执行恢复
                 drawSetRows();
             };
             close.onclick = function () { closeSettings(false); };
@@ -601,6 +650,165 @@ BJ1023213B</textarea>
             if (list) list.addEventListener("mousedown", onSetGripDown);
             try { window.addEventListener("blur", endSetDrag); } catch (eBl) { }
         }
+
+        // ===== v7.6: 全控件记忆（方案 A）=====
+        // 各页的设置类控件（数字框 / 下拉 / 单选 / 复选 / 书脊多行）一改就写进 localStorage，
+        // 下次打开面板照上次的值还原；「物流码 / 条码」两个大文本框（codes / eanCodes）故意不记 ——
+        // 那是每次要粘的代码内容，不是设置。设置弹层「恢复默认」清掉记忆并把控件还原成 HTML 初始值。
+        var STATE_KEY = "chajian.state.v1";
+        var STATE_CHECKS = [
+            "outlineText", "keepBackground", "eanOutline",
+            "swapX", "swapY", "swapOrder", "swapOpa",
+            "takeAppearance", "takeChar", "takePara", "swapOutlineText", "swapEmbedImages",
+            "cmcUngroup", "cmcBig", "cmcUnlock", "cmcEmpty", "cmcOversized", "cmcDelete",
+            "bookGuides", "bookNewDoc", "bookNote", "bookBase"
+        ];
+        var STATE_NUMS = ["eanHeight", "maxPerRow", "gap", "maskTol", "bookCoverW", "bookCoverH", "bookFlapW", "bookBasePad"];
+        var STATE_TEXTS = ["bookSpines"];
+        var STATE_SELECTS = ["eanType"];
+        var STATE_RADIOS = {
+            uniMode: ["uniH", "uniW"],
+            swapRef: ["swapRef0", "swapRef1", "swapRef2", "swapRef3", "swapRef4", "swapRef5", "swapRef6", "swapRef7", "swapRef8"],
+            swapBounds: ["swapBoundsGeo", "swapBoundsVis"],
+            swapScale: ["swapScaleNone", "swapScaleWidth", "swapScaleHeight", "swapScaleFit"],
+            swapBase: ["swapBaseFirst", "swapBaseLeft"],
+            maskMode: ["maskFrames", "maskAll"],
+            maskScope: ["maskDoc", "maskSel"]
+        };
+
+        // 收集当前所有需记忆控件的值（启动时也用它拍一份默认值）
+        function stateCollect() {
+            var o = { checks: {}, nums: {}, texts: {}, selects: {}, radios: {} };
+            var i, g, el, list, hit;
+            for (i = 0; i < STATE_CHECKS.length; i++) {
+                el = document.getElementById(STATE_CHECKS[i]);
+                if (el) o.checks[STATE_CHECKS[i]] = el.checked ? 1 : 0;
+            }
+            for (i = 0; i < STATE_NUMS.length; i++) {
+                el = document.getElementById(STATE_NUMS[i]);
+                if (el) o.nums[STATE_NUMS[i]] = String(el.value);
+            }
+            for (i = 0; i < STATE_TEXTS.length; i++) {
+                el = document.getElementById(STATE_TEXTS[i]);
+                if (el) o.texts[STATE_TEXTS[i]] = String(el.value);
+            }
+            for (i = 0; i < STATE_SELECTS.length; i++) {
+                el = document.getElementById(STATE_SELECTS[i]);
+                if (el) o.selects[STATE_SELECTS[i]] = el.selectedIndex;
+            }
+            for (g in STATE_RADIOS) {
+                if (!STATE_RADIOS.hasOwnProperty(g)) continue;
+                list = STATE_RADIOS[g];
+                hit = "";
+                for (i = 0; i < list.length; i++) {
+                    el = document.getElementById(list[i]);
+                    if (el && el.checked) { hit = list[i]; break; }
+                }
+                o.radios[g] = hit;
+            }
+            return o;
+        }
+
+        // 把一份存档写回控件：只认已知字段与合法类型，缺的 / 坏的保持原样
+        function stateApply(st) {
+            var i, g, el, list, v;
+            if (!st) return;
+            if (st.checks) {
+                for (i = 0; i < STATE_CHECKS.length; i++) {
+                    v = st.checks[STATE_CHECKS[i]];
+                    el = document.getElementById(STATE_CHECKS[i]);
+                    if (el && (v === 0 || v === 1 || v === true || v === false)) el.checked = !!v;
+                }
+            }
+            if (st.nums) {
+                for (i = 0; i < STATE_NUMS.length; i++) {
+                    v = st.nums[STATE_NUMS[i]];
+                    el = document.getElementById(STATE_NUMS[i]);
+                    if (el && typeof v === "string") el.value = v;
+                }
+            }
+            if (st.texts) {
+                for (i = 0; i < STATE_TEXTS.length; i++) {
+                    v = st.texts[STATE_TEXTS[i]];
+                    el = document.getElementById(STATE_TEXTS[i]);
+                    if (el && typeof v === "string") el.value = v;
+                }
+            }
+            if (st.selects) {
+                for (i = 0; i < STATE_SELECTS.length; i++) {
+                    v = st.selects[STATE_SELECTS[i]];
+                    el = document.getElementById(STATE_SELECTS[i]);
+                    if (el && typeof v === "number" && v >= 0 && v < el.options.length) el.selectedIndex = v;
+                }
+            }
+            if (st.radios) {
+                for (g in STATE_RADIOS) {
+                    if (!STATE_RADIOS.hasOwnProperty(g)) continue;
+                    v = st.radios[g];
+                    list = STATE_RADIOS[g];
+                    if (typeof v !== "string" || list.indexOf(v) < 0) continue;
+                    el = document.getElementById(v);
+                    if (el) el.checked = true;
+                }
+            }
+        }
+
+        // 启动时先拍一份 HTML 初始值（此时还没写回任何存档）——「恢复默认」就回到它
+        var STATE_DEFAULTS = stateCollect();
+
+        function loadState() {
+            try {
+                var raw = localStorage.getItem(STATE_KEY);
+                if (raw) return JSON.parse(raw);
+            } catch (e) { }
+            return null;
+        }
+
+        // 每改一下就整份写回（实时保存；面板一关一开照样在）
+        function saveState() {
+            try { localStorage.setItem(STATE_KEY, JSON.stringify(stateCollect())); } catch (e) { }
+        }
+
+        // 程序改过控件后，把依赖选中态的 UI 刷一遍（分段控件 / 9 宫格 / 总宽列 / 蒙版按钮…）
+        function stateSyncUI() {
+            if (typeof syncUniSeg === "function") syncUniSeg();
+            if (typeof syncSwapRef === "function") syncSwapRef();
+            if (typeof syncSwapBounds === "function") syncSwapBounds();
+            if (typeof syncSegGroup === "function" && typeof SCALE_SEG !== "undefined") syncSegGroup(SCALE_SEG);
+            if (typeof syncSegGroup === "function" && typeof BASE_SEG !== "undefined") syncSegGroup(BASE_SEG);
+            if (typeof updateBaseAvailability === "function") updateBaseAvailability();
+            if (typeof maskSyncMode === "function" && document.getElementById("btnMask")) maskSyncMode();
+            if (typeof maskSyncScope === "function" && document.getElementById("btnMask")) maskSyncScope();
+            if (typeof bookSyncTotals === "function" && document.getElementById("btnBook")) bookSyncTotals();
+        }
+
+        // 清掉记忆 + 所有控件回 HTML 初始值 + 刷新各页选中态
+        function resetState() {
+            try { localStorage.removeItem(STATE_KEY); } catch (e) { }
+            stateApply(STATE_DEFAULTS);
+            stateSyncUI();
+            // v7.7: 剪切蒙版页的数字是按旧容差/临时解锁算的 —— 正在该页就清掉旧数字并重扫一次
+            if (typeof maskRescanAfterReset === "function") maskRescanAfterReset();
+        }
+
+        // 给每个需记忆的控件挂 input / change：一改就存（用 addEventListener，不覆盖各页自己的 onchange）
+        function bindState() {
+            var ids = [], i, g, el;
+            ids = ids.concat(STATE_CHECKS, STATE_NUMS, STATE_TEXTS, STATE_SELECTS);
+            for (g in STATE_RADIOS) {
+                if (STATE_RADIOS.hasOwnProperty(g)) ids = ids.concat(STATE_RADIOS[g]);
+            }
+            for (i = 0; i < ids.length; i++) {
+                el = document.getElementById(ids[i]);
+                if (!el) continue;
+                el.addEventListener("input", saveState);
+                el.addEventListener("change", saveState);
+            }
+        }
+
+        // 先按存档还原控件值；后面的 syncUniSeg / bindSwapRef / bindMaskPage / bindBookPage
+        // 启动时各自 sync 一遍，正好把选中态跟着还原值刷好。
+        stateApply(loadState());
 
         function readMaxPerRow() {
             var raw = document.getElementById("maxPerRow").value;
@@ -1167,9 +1375,28 @@ BJ1023213B</textarea>
             }
         }
 
+        // v7.8: 「删蒙版路径」只在「全部释放」时生效（frames 模式 jsx 固定按删处理，不看这个勾）——
+        //   方式=清除外框时置灰，切回全部释放恢复可勾。
+        function maskSyncDelete() {
+            var inp = maskEl("cmcDelete");
+            if (!inp) return;
+            var off = maskMode() !== "all";
+            inp.disabled = off;
+            var row = inp.parentNode;
+            if (row && row.classList) {
+                if (off) row.classList.add("is-disabled"); else row.classList.remove("is-disabled");
+            }
+        }
+
         function maskSyncMode() {
             maskEl("segMaskFrames").className = "seg-item" + (maskEl("maskFrames").checked ? " is-on" : "");
             maskEl("segMaskAll").className = "seg-item" + (maskEl("maskAll").checked ? " is-on" : "");
+            // v7.8.2: 「方式」右侧小字跟着方式切换（去掉 ⚠ 后把警示放回这里）
+            var note = maskEl("maskModeNote");
+            if (note) {
+                note.textContent = maskMode() === "all" ? "会露出被裁掉的内容" : "清除外框只删没裁到东西的";
+            }
+            maskSyncDelete();
             maskUpdateButton();
         }
 
@@ -1233,6 +1460,17 @@ BJ1023213B</textarea>
         function maskCancelArm() {
             if (maskArmTimer) { clearTimeout(maskArmTimer); maskArmTimer = 0; }
             if (maskArmed) { maskArmed = false; maskUpdateButton(); }
+        }
+
+        // v7.7: 「恢复默认」把容差 / 临时解锁等改回初始值后，旧数字是按旧选项算的 ——
+        //   正在本页就清掉重扫（换到别的页时不打扰，切回来 maskEnter 自然会重扫）。
+        function maskRescanAfterReset() {
+            if (currentTab !== "mask" || !maskEl("btnMask")) return;
+            maskCancelArm();
+            maskData = null;
+            maskNums(null);
+            maskStatus("已恢复默认，正在重新检测…");
+            maskEnter();
         }
 
         // 碰不得的组合要求点第二次：整个文档，或「全部释放」（原来只对文档拦，选中范围直接跑）
@@ -1325,10 +1563,10 @@ BJ1023213B</textarea>
             maskNums(null);
         }
 
-        // ===== v7.1/v7.2/v7.3: 第七页签「书本画板」 =====
+        // ===== v7.1~v7.5: 第七页签「书本画板」 =====
         // 脚本 jsx/book_artboard.jsx（ZW_bookArtboardRun）。前端只做三件事：
         //   1) bookRead()   读并校验输入（封面宽/高、勒口宽、书脊厚度每行一个）；
-        //   2) bookSyncPreview() 按输入实时画出「从上往下要生成的每个画板」示意条；
+        //   2) bookSyncTotals() 按书脊每一行算出总宽，填到输入框右侧只读列；
         //   3) bookRun()    把 spines 拼成一行一个字符串交给 jsx。
         var BOOK_MAX_MM = 5000;
         var BOOK_MAX_SPINES = 50;
@@ -1375,55 +1613,72 @@ BJ1023213B</textarea>
             return { ok: true, coverW: cw, coverH: ch, flapW: fw, spines: sp.vals };
         }
 
-        // 预览里的一段：宽度按「所有画板里最大的总宽」统一比例换算成百分比，太窄也给一点宽度
-        function bookSeg(cls, w, total, label) {
-            var pct = total > 0 ? (w / total * 100) : 0;
-            if (pct > 0 && pct < 0.8) pct = 0.8;
-            var txt = "";
-            if (pct >= 7) txt = label;
-            else if (pct >= 3.5) txt = label.split(" ")[0];
-            return '<div class="bk-b ' + cls + '" style="width:' + pct.toFixed(3) + '%">' + txt + '</div>';
+        // v7.6: 两侧一起长高 —— 书脊框与总宽列同高：3 行起，最多露 12 行（12×21+8 = 260px），
+        // 再多就各自内部滚动，scrollTop 同步（都在 bookSyncTotals 末尾）。
+        // 高度 = 行数 × 21 + 上下 padding 6 + 上下 border 2（与 CSS 的 padding 3px 8px 配套）。
+        var BOOK_ROWS_MIN = 3;
+        var BOOK_ROWS_MAX = 12;
+        var BOOK_ROW_H = 21;
+        var BOOK_BOX_PAD = 8;
+
+        function bookFitHeight(lines) {
+            var ta = bookEl("bookSpines"), box = bookEl("bkTotals");
+            var rows = Math.max(BOOK_ROWS_MIN, Math.min(lines, BOOK_ROWS_MAX));
+            var h = rows * BOOK_ROW_H + BOOK_BOX_PAD + "px";
+            if (ta && ta.style.height !== h) ta.style.height = h;
+            if (box && box.style.height !== h) box.style.height = h;
         }
 
-        // 实时预览：顶部画出每个书脊厚度对应的画板示意条（从上往下，和生成顺序一致）
-        function bookSyncPreview() {
-            var box = bookEl("bkPreview");
+        // 书脊厚度右侧「总宽」只读列（v7.5）：输入框里的每一行对应一行总宽
+        // 总宽 = 2 × 勒口宽 + 2 × 封面宽 + 该书脊厚度；行数与输入框物理行一一对应
+        function bookSyncTotals() {
+            var box = bookEl("bkTotals");
             if (!box) return;
-            var r = bookRead();
-            var sum = bookEl("bkSum");
+            var ta = bookEl("bookSpines");
+            var raw = ta ? String(ta.value) : "";
+            var phys = raw.split(/\r\n|\r|\n/);
+            var cw = parseFloat(bookEl("bookCoverW").value);
+            var fw = parseFloat(bookEl("bookFlapW").value);
+            var baseOk = !isNaN(cw) && cw > 0 && cw <= BOOK_MAX_MM &&
+                         !isNaN(fw) && fw >= 0 && fw <= BOOK_MAX_MM;
+            var base = baseOk ? (fw * 2 + cw * 2) : 0;
+            var html = "", i, j, toks, vals, v, bad, parts;
+            for (i = 0; i < phys.length; i++) {
+                toks = phys[i].split(/[,;、，；\s]+/);
+                vals = [];
+                bad = false;
+                for (j = 0; j < toks.length; j++) {
+                    if (!toks[j]) continue;
+                    v = parseFloat(toks[j]);
+                    if (isNaN(v) || v <= 0 || v > BOOK_MAX_MM) { bad = true; break; }
+                    vals.push(v);
+                }
+                if (bad || (vals.length && !baseOk)) {
+                    html += '<div class="bk-total bk-bad">总宽 —</div>';
+                } else if (vals.length) {
+                    parts = [];
+                    for (j = 0; j < vals.length; j++) parts.push(bookNum(base + vals[j]));
+                    html += '<div class="bk-total">总宽 ' + parts.join(" / ") + 'mm</div>';
+                } else {
+                    html += '<div class="bk-total"></div>';
+                }
+            }
+            if (box.innerHTML !== html) box.innerHTML = html;
+            bookFitHeight(phys.length);
+            try { box.scrollTop = ta ? ta.scrollTop : 0; } catch (eScr) { }
             var btn = bookEl("btnBook");
-            if (!r.ok) {
-                box.innerHTML = '<div class="bk-empty bk-bad">' + r.msg + '</div>';
-                if (sum) sum.textContent = "–";
-                if (btn) btn.textContent = "生成书本画板";
-                return;
+            if (btn) {
+                var r = bookRead();
+                btn.textContent = (r.ok && r.spines.length > 1) ? ("生成 " + r.spines.length + " 个画板") : "生成书本画板";
             }
-            var base = r.flapW * 2 + r.coverW * 2;
-            var maxTotal = base;
-            var i, s, tw;
-            for (i = 0; i < r.spines.length; i++) {
-                tw = base + r.spines[i];
-                if (tw > maxTotal) maxTotal = tw;
-            }
-            var html = "";
-            for (i = 0; i < r.spines.length; i++) {
-                s = r.spines[i];
-                tw = base + s;
-                html += '<div class="bk-row">'
-                    + '<div class="bk-strip">'
-                    + (r.flapW > 0 ? bookSeg("d", r.flapW, maxTotal, "勒口 " + bookNum(r.flapW)) : "")
-                    + bookSeg("l", r.coverW, maxTotal, "封底 " + bookNum(r.coverW))
-                    + bookSeg("d s", s, maxTotal, "书脊")
-                    + bookSeg("l", r.coverW, maxTotal, "封面 " + bookNum(r.coverW))
-                    + (r.flapW > 0 ? bookSeg("d", r.flapW, maxTotal, "勒口 " + bookNum(r.flapW)) : "")
-                    + '</div>'
-                    + '<div class="bk-cap"><span>第 ' + (i + 1) + ' 个 · 书脊 <b>' + bookNum(s) + '</b> mm</span>'
-                    + '<span>总宽 <b>' + bookNum(tw) + '</b> mm</span></div>'
-                    + '</div>';
-            }
-            box.innerHTML = html;
-            if (sum) sum.textContent = r.spines.length + " 个画板 · 高 " + bookNum(r.coverH) + "mm";
-            if (btn) btn.textContent = r.spines.length > 1 ? ("生成 " + r.spines.length + " 个画板") : "生成书本画板";
+        }
+
+        // v7.8.2: 整版底框四周外扩 mm（默认 3；空 / 负数 / 非数字退回 3，上限 100）
+        function bookPad() {
+            var v = parseFloat(bookEl("bookBasePad").value);
+            if (isNaN(v) || v < 0) return 3;
+            if (v > 100) return 100;
+            return v;
         }
 
         function bookRun() {
@@ -1440,7 +1695,8 @@ BJ1023213B</textarea>
                 asGuides: bookEl("bookGuides").checked,
                 newDoc: bookEl("bookNewDoc").checked,
                 annotate: bookEl("bookNote").checked,
-                baseRect: bookEl("bookBase").checked
+                baseRect: bookEl("bookBase").checked,
+                basePad: bookPad()
             }, {
                 button: bookEl("btnBook"),
                 statusId: "statusBook",
@@ -1455,16 +1711,18 @@ BJ1023213B</textarea>
             for (i = 0; i < ids.length; i++) {
                 el = bookEl(ids[i]);
                 if (!el) continue;
-                el.addEventListener("input", bookSyncPreview);
-                el.addEventListener("change", bookSyncPreview);
+                el.addEventListener("input", bookSyncTotals);
+                el.addEventListener("change", bookSyncTotals);
             }
-            bookSyncPreview();
+            if (bookEl("bookSpines")) bookEl("bookSpines").addEventListener("scroll", bookSyncTotals);
+            bookSyncTotals();
         }
 
         // v6.1: 启动时按存档重排/隐藏页签，并接上设置弹层
         bindSettings();
         bindMaskPage();
         bindBookPage();
+        bindState();
         applyTabLayout();
     </script>
 </body>

@@ -15,6 +15,17 @@
      · 复选框 accent #d33 → #1a73e8(尺寸 14×14 仍不动, 印前是 15×15, 此处保留本面板原尺寸)。
      · 滚动条轨道/corner 透明 → #000; 滑块 #4a4a4a → #1b1b1b + border 2px #000(不再用 background-clip); hover #5a5a5a → #3a3a3a。
      分隔线 #3a3a3a 与控件描边 #4a4a4a 仍分两档, 与印前一致。
+   2026-12-17 (v7.8): UI 细节收敛（用户选 1–6）:
+     · 剪切蒙版页字号补齐到 14/15/12px（v7.0 移植时漏了这组, 整页还停在 12/13/11px）。
+     · 九宫格 .refgrid 换成与 .seg 同一套胶囊槽语言（#1a1a1a 圆角槽, 无描边）;
+       v7.8.1 槽内点改圆: 未选是圆形描边、选中是实心圆 #eee（选中格不再铺白底块）。
+     · 「真实裁切」蓝 #6aa9ff → 面板现有信息蓝 #62a8ff。
+     · 设置弹层复选框 accent 白灰 #e6e6e6 → 主面板同款蓝 #1a73e8。
+     · 新增 .check-row.is-disabled（选项当前方式下不起作用时置灰）。
+   2026-12-17 (v7.8.2): 书本画板总宽列改左对齐; 「C10 底框」改名「整版底框（C10）」并单独一行,
+     右侧加四周外扩输入框（默认 3mm, 取值 0~100）; 剪切蒙版「方式」右侧小字随方式切换。
+   2026-12-17 (v7.9): 侧栏底部设置齿轮上方加「刷新面板」图标键（同款 28px 圆形），
+     配合面板页首的 &t= 时间戳加载，更新插件后点一下重载，不用重启 Illustrator。
    注: 本文件为两个面板共用, 底色与字号的变化整理图片-ZW 也会一并生效(有意统一)。 */
 html, body {
     margin: 0;
@@ -99,6 +110,10 @@ html, body {
     border-radius: 50%;
     background: transparent;
     color: #8a8a8a;
+}
+/* v7.9: 刷新按钮（在设置齿轮上面，同款圆形图标键）—— 更新插件后点一下重载面板，不用重启 AI */
+.tab-refresh + .tab-set {
+    margin-top: 0;                /* 只有上面那颗吃 auto，两颗一起贴底且不分开 */
 }
 .tab-set:hover {
     background: #2c2c2e;
@@ -236,6 +251,15 @@ summary {
     accent-color: #1a73e8;
     cursor: pointer;
 }
+/* v7.8: 选项在当前方式下不起作用时置灰（如「清除外框」下的「删蒙版路径」） */
+.check-row.is-disabled {
+    color: #6f6f6f;
+    cursor: default;
+}
+.check-row.is-disabled input[type="checkbox"] {
+    opacity: .4;
+    cursor: default;
+}
 /* v5.5: 统一高度 / 统一宽度改单选框 —— 与复选框同尺寸同蓝，只有形状不同 */
 .check-row input[type="radio"] {
     width: 14px;
@@ -322,18 +346,20 @@ summary {
     color: #111;
     background: #eeeeee;
 }
-/* v5.7: 换位置页的 9 宫格参考点 —— 一个描边盒子切 3×3 格（照 Illustrator 那颗小方阵），
-   选中格铺 #eeeeee、中间小方块压黑 #111；未选中只有一颗 #6a6a6a 的小方块。
-   格 22px + 内部 1px 线 ⇒ 整体 70×70，与 .seg 的格高同档。 */
+/* v5.7: 换位置页的 9 宫格参考点 —— 照 Illustrator 那颗小方阵，选中格铺 #eeeeee、中间小方块压黑 #111。
+   v7.8: 换成与 .seg 同一套胶囊槽语言 —— 圆角深槽 #1a1a1a（无描边、不留旧 1px 格线）。
+   v7.8.1: 槽里的点由方块改圆（用户指定）—— 未选中是圆形描边（空心，1.5px #8a8a8a），
+   选中是实心圆 #eeeeee；选中格不再铺白底块。格 24px + 槽内距 3px + 格间距 2px ⇒ 整体 82×82。 */
 .refgrid {
     display: grid;
     grid-template-columns: repeat(3, 24px);
     grid-auto-rows: 24px;
+    gap: 2px;
     width: max-content;
-    background: #000;
-    border: 1px solid #4a4a4a;
-    border-radius: 6px;
-    overflow: hidden;
+    padding: 3px;
+    background: #1a1a1a;
+    border: none;
+    border-radius: 8px;
 }
 /* v5.10: 九宫格右侧显示当前参考点名字，点哪格就跟着变 */
 .ref-row {
@@ -366,21 +392,27 @@ summary {
     display: flex;
     align-items: center;
     justify-content: center;
-    border-right: 1px solid #4a4a4a;
-    border-bottom: 1px solid #4a4a4a;
+    border-radius: 5px;
     cursor: pointer;
 }
-.ref-cell:nth-child(3n) { border-right: 0; }
-.ref-cell:nth-child(n+7) { border-bottom: 0; }
+/* v7.8.1: 圆点 —— 未选 = 圆形描边（空心）；选中 = 实心圆（.is-on 里改）；直径 12px（用户要求再大一点，10 → 12） */
 .ref-dot {
-    width: 9px;
-    height: 9px;
-    background: #6a6a6a;
+    width: 12px;
+    height: 12px;
+    box-sizing: border-box;
+    border: 1.5px solid #8a8a8a;
+    border-radius: 50%;
+    background: transparent;
 }
-.ref-cell:hover .ref-dot { background: #d6d6d6; }
-.ref-cell.is-on { background: #eeeeee; }
-.ref-cell.is-on .ref-dot { background: #111; }
-.ref-cell.is-on:hover .ref-dot { background: #111; }
+.ref-cell:hover .ref-dot { border-color: #d6d6d6; }
+.ref-cell.is-on .ref-dot {
+    border-color: #eeeeee;
+    background: #eeeeee;
+}
+.ref-cell.is-on:hover .ref-dot {
+    border-color: #eeeeee;
+    background: #eeeeee;
+}
 /* 真 radio 同样藏起来 —— 语义与键盘都在，只画格子 */
 .ref-cell input[type="radio"] {
     position: absolute;
@@ -704,7 +736,7 @@ input[type="number"]::-webkit-outer-spin-button {
     width: 14px;
     height: 14px;
     margin: 0;
-    accent-color: #e6e6e6;
+    accent-color: #1a73e8;   /* v7.8: 白灰 #e6e6e6 → 与主面板复选框同款蓝 */
 }
 /* v6.1.1: 圆点抓手 —— 照印前检查的 .grip（2×3 的点阵，按住上下拖） */
 .set-grip {
@@ -797,7 +829,7 @@ input[type="number"]::-webkit-outer-spin-button {
     color: #e6e6e6;
 }
 .cmc-num.is-warn b { color: #e8b93e; }   /* 多余外框：待处理，用印前那支黄 */
-.cmc-num.is-blue b { color: #6aa9ff; }   /* 真实裁切：保留，用信息蓝 */
+.cmc-num.is-blue b { color: #62a8ff; }   /* 真实裁切：保留，用面板现有的信息蓝（.hint 边框同值） */
 .cmc-num.is-dim  b { color: #9a9a9a; }   /* 空大框：默认不动，压一档 */
 .cmc-num span {
     display: block;
@@ -805,6 +837,23 @@ input[type="number"]::-webkit-outer-spin-button {
     font-size: 11px;
     color: #8a8a8a;
     white-space: nowrap;
+}
+/* v7.8: 剪切蒙版页字号补齐到与其它六页同档 —— v7.0 移植时漏了这一组，
+   整页标签/复选/状态/容差/单位还停在 12px、按钮 13px、说明 11px（其它页是 14/15/12px）。
+   14px 下三行复选框宽度约 194/180/208px，内容区约 262px，放得下。 */
+#paneMask .block-label,
+#paneMask .field label,
+#paneMask .check-row,
+#paneMask .input-unit .unit,
+#paneMask .status,
+#paneMask input[type="number"] {
+    font-size: 14px;
+}
+#paneMask .panel-action {
+    font-size: 15px;
+}
+#paneMask .hint-line {
+    font-size: 12px;
 }
 /* 本页纵向节奏：标题贴近自己的控件、与上一组拉开（同 #paneSwap 的做法） */
 #paneMask .block-label { margin: 14px 0 4px; }
@@ -837,70 +886,63 @@ input[type="number"]::-webkit-outer-spin-button {
 #paneBook .check-inline { margin: 4px 0; }
 /* v7.3: 书本画板页去掉了说明长句(#paneBook .hint-line 规则随之删除) */
 /* ============================================================
-   v7.2: 书本画板页改直观版
-   —— 顶部实时预览（.bk-*）：按输入把每个画板画成一条横条，宽度按最大总宽统一比例；
-      书脊那一段加深并描边，方便一眼看出宽度变化。
-   —— 书脊厚度改成多行输入（.bk-spines），一行一个厚度。
+   v7.5: 书本画板页 —— 去掉顶部预览条（旧 .bk-head/.bk-preview/.bk-b/.bk-cap 等规则删除），
+   改成「书脊厚度输入框 + 右侧只读总宽列」并排；两边行高都 21px（14px × 1.5），逐行对齐。
+   v7.6: 书脊框禁用拖拽改高（resize: none），两侧同为 padding 3px 8px ⇒ 第一行基线对齐；
+   高度由 JS（bookFitHeight）按行数一起设成 行数×21+8px（3 行 = 71px，最多 12 行 = 260px），
+   行数再多就两侧各自滚动，scrollTop 同步。
    ============================================================ */
 #paneBook .block-label { margin: 10px 0 4px; }
-#paneBook textarea.bk-spines {
-    height: 66px;
-    min-height: 66px;
+#paneBook .bk-spine-wrap {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
     margin: 0 0 8px;
+}
+#paneBook textarea.bk-spines {
+    width: calc(100% - 120px);   /* 右侧总宽列 112px + 间距 8px；不用 flex 拉伸 */
+    height: 71px;       /* 3 行 × 21px + 上下 padding 6px + 上下 border 2px；更多行由 JS 撑高 */
+    min-height: 71px;
+    margin: 0;
+    padding: 3px 8px;   /* 与右侧总宽列同 padding，两侧第一行对齐 */
+    resize: none;       /* 不许拖拽改高：两侧高度必须一致，高度只跟行数走 */
     font-family: Consolas, "Microsoft YaHei", monospace;
     font-size: 14px;
-    line-height: 1.5;
+    line-height: 21px;
 }
-.bk-head {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    margin: 0 0 6px;
-    font-size: 12px;
-    color: #8a8a8a;
-}
-.bk-sum { color: #9a9a9a; }
-.bk-preview {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    margin: 0 0 12px;
-    padding: 8px;
+#paneBook .bk-totals {
+    flex: 0 0 112px;
+    box-sizing: border-box;
+    height: 71px;
+    padding: 3px 8px;
     border: 1px solid #2f2f2f;
-    border-radius: 8px;
+    border-radius: 6px;
     background: #0d0d0d;
-    max-height: 188px;
-    overflow-y: auto;
-}
-.bk-empty { font-size: 12px; color: #8a8a8a; line-height: 1.6; padding: 2px; }
-.bk-empty.bk-bad { color: #f48771; }
-.bk-row { flex: none; }
-.bk-strip {
-    display: flex;
-    height: 30px;
-    border: 1px solid #3a3a3a;
-    border-radius: 4px;
-    overflow: hidden;
-}
-.bk-b {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex: none;
-    min-width: 0;
-    overflow: hidden;
-    white-space: nowrap;
-    font-size: 10px;
-    line-height: 1;
-}
-.bk-b.l { background: #d2d2d2; color: #111; }   /* 封面 / 封底：浅 */
-.bk-b.d { background: #7a7a7a; color: #fff; }   /* 勒口：深 */
-.bk-b.s { background: #4a4a4a; color: #fff; box-shadow: inset 0 0 0 1px #9a9a9a; }  /* 书脊：不变厚度单独标出来 */
-.bk-cap {
-    display: flex;
-    justify-content: space-between;
-    margin-top: 4px;
+    overflow: hidden;   /* 不出自己的滚动条：由 JS 同步 scrollTop 跟着左侧滚 */
+    font-family: Consolas, "Microsoft YaHei", monospace;
     font-size: 12px;
-    color: #8a8a8a;
+    line-height: 21px;
+    color: #b8b8b8;
 }
-.bk-cap b { color: #e6e6e6; font-weight: 600; }
+.bk-total {
+    height: 21px;
+    line-height: 21px;
+    text-align: left;    /* v7.8.2: 总宽列改左对齐（原 right） */
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.bk-total.bk-bad { color: #f48771; }
+/* v7.8.2: 整版底框（C10）单独一行，后面跟四周外扩输入框（默认 3mm） */
+#paneBook .bk-pad {
+    flex: 0 0 auto;
+    gap: 4px;
+}
+#paneBook .bk-pad input[type="number"] {
+    flex: 0 0 46px;
+    width: 46px;
+    text-align: center;
+}
+#paneBook .bk-pad .unit {
+    flex: 0 0 auto;
+}

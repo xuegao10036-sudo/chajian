@@ -16,7 +16,8 @@
     asGuides   true → 所有块全部 guides = true（路径转参考线）
     newDoc     true → 新建文档；否则在当前文档最右侧加画板（横向间距 20mm）
     annotate   true → 文字标注（见 v7.3）
-    baseRect   true → 每个画板铺一块与画板同尺寸的 C10 底框（见 v7.3）
+    baseRect   true → 每个画板铺一块 C10 底框（见 v7.3）
+    basePad    底框上下左右各外扩多少 mm（默认 3，0 = 正好同画板；v7.8.2）
 
   v7.2 (2026-12-15)：书脊厚度支持多个，一个厚度一个画板，画板从上往下排：
     · 当前文档：画板组放在最右画板右侧，第一块顶边对齐当前激活画板顶边，
@@ -133,6 +134,14 @@ function ZW_bookArtboardRun(panelCfg) {
     var newDoc = panelCfg.newDoc === true;
     var annotate = panelCfg.annotate === true;
     var baseRect = panelCfg.baseRect === true;
+    // v7.8.2: 底框四周外扩 mm（默认 3，0 = 正好同画板）
+    var rawBasePad = panelCfg.basePad;
+    if (rawBasePad === undefined || rawBasePad === null || rawBasePad === "") rawBasePad = 3;
+    var basePadMm = readMm(rawBasePad, true);
+    if (basePadMm < 0) {
+        return zwsResult(0, true, "底框外扩不合法：要大于等于 0 且不超过 " + MAX_MM + "mm。");
+    }
+    var BP = basePadMm * MM;
 
     var F = flapW * MM;
     var CW = coverW * MM;
@@ -352,9 +361,9 @@ function ZW_bookArtboardRun(panelCfg) {
             var bTop = stackTop - bd_i * (H + gapV);
             var bLeft = left;
 
-            // C10 底框：与画板同尺寸、同位置，先画所以在最下层；不跟随参考线开关
+            // C10 底框：v7.8.2 起上下左右各外扩 BP（默认 3mm），先画所以在最下层；不跟随参考线开关
             if (baseRect) {
-                var bg = layer.pathItems.rectangle(bTop, bLeft, bd.W, H);
+                var bg = layer.pathItems.rectangle(bTop + BP, bLeft - BP, bd.W + BP * 2, H + BP * 2);
                 bg.name = "C10 底框";
                 bg.filled = true;
                 bg.fillColor = baseColor;
