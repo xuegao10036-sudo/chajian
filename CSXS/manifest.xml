@@ -4,7 +4,7 @@
      插件版本看 ExtensionBundleVersion / 下面 Extension 的 Version。2026-12-15 hotfix。 -->
 <ExtensionManifest Version="7.0"
     ExtensionBundleId="chajian"
-    ExtensionBundleVersion="7.9.0"
+    ExtensionBundleVersion="8.3.0"
     ExtensionBundleName="chajian"
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
 
@@ -83,9 +83,19 @@
          v7.9.1: 修设置里按存档重排页签时锚点用了齿轮, 导致刷新键被页签顶到侧栏最上面 ——
          锚点改到刷新键(没有才退回齿轮), 页签 → 刷新 → 齿轮 → 版本号。
          v7.9.2: 刷新图标加粗放大(17px + 0.8 描边), 视觉分量对齐设置齿轮。
-         v7.9.3: 书本画板书脊厚度提示去掉「；一行一个画板」。 -->
+         v7.9.3: 书本画板书脊厚度提示去掉「；一行一个画板」。
+         2026-12-18 (v8.0): 剪切蒙版页去掉「方式」分段与右侧说明小字, 底部改成上下两个按钮 ——
+         「清除多余外框」(灰, 带个数) 与「全部释放」(红, 带个数); 点哪个走哪个, 二次确认跟着按钮走;
+         「删蒙版路径」不再置灰。
+         2026-12-18 (v8.1): 底部两颗按钮整体对调 —— 上「全部释放」、下「清除多余外框」。
+         2026-12-18 (v8.2): 按钮颜色对调 —— 上「全部释放」灰、下「清除多余外框」红;
+         文案统一成「动词 + 数量 + 名词」(清除 N 个多余外框 / 全部释放 N 个蒙版)。
+         2026-12-18 (v8.3): 体验收敛 —— 记住当前页签(刷新/重开停在原页);
+         全部 alert 弹窗改为面板内红字状态(5 个 jsx 23 处 + 面板/runner 各 1 处);
+         设置弹层支持 Esc 关闭 / Enter 确认 / 焦点还原 + role=dialog; 页签与按钮加 :focus-visible;
+         runner 的 jsx 路径加 decodeURI, 兼容中文/空格安装目录。 -->
     <ExtensionList>
-        <Extension Id="chajian.combo" Version="7.9.0" />
+        <Extension Id="chajian.combo" Version="8.3.0" />
     </ExtensionList>
 
     <ExecutionEnvironment>

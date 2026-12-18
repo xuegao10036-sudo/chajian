@@ -15,7 +15,7 @@ function ZW_barcodeEanRun(panelCfg) {
 
     if (app.documents.length === 0) {
         var noDocMsg = "请先打开一个 Illustrator 文档。";
-        alert(noDocMsg);
+        // v8.3: 不再弹 alert 模态框，统一走 ZW1 业务失败由面板状态行标红
         return zwsResult(0, true, noDocMsg);
     }
     // =========================================================================
@@ -556,21 +556,16 @@ function ZW_barcodeEanRun(panelCfg) {
 
     function generateBarcode(typeIdx, code, heightMm, wideRatio, topOverride, fontPick) {
         if (app.documents.length === 0) {
-            alert("请先在 Illustrator 中打开或新建一个文档！");
-            return false;
+            return false;   // v8.3: 不弹 alert；调用方会回 ZW1 失败
         }
 
         var doc = app.activeDocument;
 
         // 锁定 / 隐藏的图层无法添加对象，先给出明确提示，避免直接抛异常
         if (doc.activeLayer.locked) {
-            alert("当前图层「" + doc.activeLayer.name + "」已锁定，无法生成条码。\n" +
-                "请在图层面板点掉锁图标后重试，或先切换到可编辑图层。");
             return false;
         }
         if (!doc.activeLayer.visible) {
-            alert("当前图层「" + doc.activeLayer.name + "」处于隐藏状态，无法生成条码。\n" +
-                "请在图层面板打开眼睛图标后重试。");
             return false;
         }
 
@@ -885,24 +880,20 @@ function ZW_barcodeEanRun(panelCfg) {
 
     if (badLines.length > 0) {
         var badMsg = "代码不对：\n" + badLinesText(badLines);
-        alert(badMsg);
         return zwsResult(0, true, badMsg.replace(/\n/g, " "));
     }
     if (codeList.length === 0) {
         var emptyMsg = "没有检测到有效代码，请每行输入一个条码。";
-        alert(emptyMsg);
         return zwsResult(0, true, emptyMsg);
     }
 
     var doc = app.activeDocument;
     if (doc.activeLayer.locked) {
         var lockMsg = "当前图层「" + doc.activeLayer.name + "」已锁定，无法生成条码。请解锁后重试。";
-        alert(lockMsg);
         return zwsResult(0, true, lockMsg);
     }
     if (!doc.activeLayer.visible) {
         var hideMsg = "当前图层「" + doc.activeLayer.name + "」处于隐藏状态，无法生成条码。请打开眼睛图标后重试。";
-        alert(hideMsg);
         return zwsResult(0, true, hideMsg);
     }
 
@@ -912,7 +903,6 @@ function ZW_barcodeEanRun(panelCfg) {
     if (!fontPick) {
         var missFont = "没有找到可用的人眼可读字体（OCR-B / Arial 系 / 黑体都没有）。"
             + "按设置不会用其他字体代替，本次未生成。请装 OCR-B（推荐）或 Arial 后重试。";
-        alert(missFont);
         return zwsResult(0, true, missFont);
     }
     usedFontName = fontPick.name;

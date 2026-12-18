@@ -124,10 +124,13 @@
         return JSON.stringify(value).replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
     }
 
-    // 注: getSystemPath 返回的是 URL 编码路径,若扩展目录含空格/中文会解析失败;
-    //     当前安装路径无此类字符,故维持原样(如需处理,加一次 decodeURI 即可)。
+    // v8.3: getSystemPath 返回的是 URL 编码路径（空格→%20、中文→%E4…），直接拼给 $.evalFile 在
+//   用户名/安装目录含中文或空格的电脑上会找不到 jsx；这里统一 decodeURI 还原成真实路径。
+    //   decodeURI 不动保留字符（%23 等），万一路径里有会把非法编码抛错，故 try 包一层退回首值。
     function jsxFullPath(filename) {
-        return cs.getSystemPath(SystemPath.EXTENSION) + "/jsx/" + filename;
+        var base = cs.getSystemPath(SystemPath.EXTENSION);
+        try { base = decodeURI(base); } catch (eDec) { }
+        return base + "/jsx/" + filename;
     }
 
     // 2026-09-11: 统一调用出口。旧版忽略 evalScript 的回调参数,无论成功、
@@ -193,8 +196,8 @@
                 finish(r, false);
             });
         } catch (e) {
+            // v8.3: 不再弹 alert（与状态行红字重复），失败信息交给 finish 统一写到状态行
             finish("运行失败：" + e, true);
-            alert("运行失败：\n" + e);
         }
     }
 

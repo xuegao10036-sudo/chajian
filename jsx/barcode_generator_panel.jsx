@@ -13,7 +13,7 @@ function ZW_barcodeGeneratorRun(panelCfg) {
     // 检查文档
     // =====================================================
     if (app.documents.length === 0) {
-        alert("请先打开一个 Illustrator 文档。");
+        // v8.3: 不再弹 alert 模态框，统一走 ZW1 业务失败由面板状态行标红
         return zwsResult(0, true, "请先打开一个 Illustrator 文档。"); // 业务失败 → 前端标红
     }
 
@@ -94,7 +94,6 @@ function ZW_barcodeGeneratorRun(panelCfg) {
         var emptyMsg = "没有检测到有效编码。";
         if (badLines.length > 0) emptyMsg += " 含非法字符的行: " + badLinesText(badLines);
         if (longLines.length > 0) emptyMsg += " 超出 " + MAX_CODE_LEN + " 位的行: " + longLinesText(longLines);
-        alert(emptyMsg);
         return zwsResult(0, true, emptyMsg);
     }
 
@@ -133,7 +132,6 @@ function ZW_barcodeGeneratorRun(panelCfg) {
     // 安全检查：确保当前图层没有被锁定且可见
     if (workLayer.locked || !workLayer.visible) {
         var lockMsg = "当前选中的图层已被锁定或隐藏，请解锁或选择其他图层后再运行脚本。";
-        alert(lockMsg);
         return zwsResult(0, true, lockMsg); // 业务失败 → 前端标红(旧版只回传文本,前端一律当成功)
     }
 
@@ -325,7 +323,6 @@ function ZW_barcodeGeneratorRun(panelCfg) {
         var missMsg = "未找到 方正黑体简体(" + FONT_TARGETS[0] + ") 或 方正黑体_GBK(" + FONT_TARGETS[1] + ")。"
             + "按设置不会用其他字体代替，本次未生成。请安装其中一个字体后重试。"
             + (fontScan.total > 0 ? "（已扫全部 " + fontScan.total + " 条字体）" : "");
-        alert(missMsg);
         return zwsResult(0, true, missMsg);
     }
 

@@ -7,7 +7,7 @@
     /* v7.9: 样式表带加载时间戳（document.write 同步写入）—— 点「刷新」重载面板时绕过 CEF 缓存，读到盘上最新文件 */
     (function () {
         var t = Date.now();
-        document.write('<link rel="stylesheet" href="../css/panel.css?v=7.9&t=' + t + '">');
+        document.write('<link rel="stylesheet" href="../css/panel.css?v=8.3&t=' + t + '">');
     })();
     </script>
 </head>
@@ -33,7 +33,7 @@
             <button class="tab-set tab-refresh" id="btnReload" type="button" title="刷新面板（更新插件后点这里，不用重启 Illustrator）" aria-label="刷新面板" onclick="reloadPanel()"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M17.65 6.35A7.95 7.95 0 0 0 12 4a8 8 0 1 0 7.75 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" fill="currentColor" stroke="currentColor" stroke-width="0.8" stroke-linejoin="round"/></svg></button>
             <!-- v6.1: 设置按钮挂在版本号上面（参考印前检查的齿轮位置） -->
             <button class="tab-set" id="btnSet" type="button" title="设置" aria-label="设置" onclick="openSettings()"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M19.14 12.94a7.07 7.07 0 0 0 .06-.94 7.07 7.07 0 0 0-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.03 7.03 0 0 0-1.63-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.59.24-1.13.56-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.72 8.84a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.62-.06.94s.02.63.06.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.3.6.22l2.39-.96c.5.38 1.04.7 1.63.94l.36 2.54c.04.24.25.42.5.42h3.84c.25 0 .46-.18.5-.42l.36-2.54c.59-.24 1.13-.56 1.63-.94l2.39.96c.22.08.47 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z" fill="currentColor"/></svg></button>
-            <span class="ver">v7.9</span>
+            <span class="ver">v8.3</span>
         </aside>
 
         <div class="panes">
@@ -239,15 +239,6 @@ BJ1023213B</textarea>
                 <div class="cmc-num is-blue" id="cmcCropsBox"><b id="nMaskCrops">–</b><span>真实裁切</span></div>
                 <div class="cmc-num is-dim" id="cmcBigBox"><b id="nMaskBig">–</b><span>空大框</span></div>
             </div>
-            <label class="block-label">方式<span class="label-note" id="maskModeNote">清除外框只删没裁到东西的</span></label>
-            <div class="seg" id="maskModeSeg">
-                <label class="seg-item is-on" id="segMaskFrames">
-                    <input type="radio" name="maskMode" id="maskFrames" checked><span>清除外框</span>
-                </label>
-                <label class="seg-item" id="segMaskAll">
-                    <input type="radio" name="maskMode" id="maskAll"><span>全部释放</span>
-                </label>
-            </div>
             <label class="block-label">范围<span class="label-note">整个文档 / 只处理选中的</span></label>
             <div class="seg" id="maskScopeSeg">
                 <label class="seg-item is-on" id="segMaskDoc">
@@ -278,7 +269,13 @@ BJ1023213B</textarea>
             </div>
             <p class="hint-line">改过名字的编组、带不透明度或混合模式的编组始终保留；判断不出的形状（文字蒙版等）一律保留。</p>
             <p id="statusMask" class="status">就绪。</p>
-            <button class="panel-action" id="btnMask" onclick="maskRunClick()">清除多余外框</button>
+            <!-- v8.0: 去掉「方式」分段；底部直接放两个按钮：全部释放 / 清除多余外框（各带数字，点哪个走哪个）
+                 v8.1: 两颗按钮整体对调 —— 上面「全部释放」、下面「清除多余外框」
+                 v8.2: 颜色对调 —— 上「全部释放」灰(btn-2nd)，下「清除多余外框」红(btn-danger)；文案统一成「动词 + 数量 + 名词」 -->
+            <div class="btn-duo">
+                <button class="panel-action btn-2nd" id="btnMaskAll" onclick="maskRunClick('all')">全部释放蒙版</button>
+                <button class="panel-action btn-danger" id="btnMask" onclick="maskRunClick('frames')">清除多余外框</button>
+            </div>
         </section>
 
         <!-- v7.1 (2026-12-15): 第七页签「书本画板」—— 按封面宽/高、书脊厚度、勒口宽
@@ -342,10 +339,11 @@ BJ1023213B</textarea>
 
     </div>
 
-    <!-- v6.1: 设置弹层 —— 调整七个模块的上下顺序 / 是否显示（草稿式：确认才落盘） -->
-    <div class="set-mask hidden" id="setMask">
-        <div class="set-modal">
-            <p class="set-title">设置</p>
+    <!-- v6.1: 设置弹层 —— 调整七个模块的上下顺序 / 是否显示（草稿式：确认才落盘）
+         v8.3: 补键盘/无障碍 —— Esc 关闭、Enter 确认、role=dialog + aria-modal，关闭后焦点回齿轮 -->
+    <div class="set-mask hidden" id="setMask" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+        <div class="set-modal" id="setModal" tabindex="-1">
+            <p class="set-title" id="setTitle">设置</p>
             <p class="set-sub">勾选 = 显示；按住右侧圆点拖动调整顺序。点「确认」才保存。</p>
             <div class="set-list" id="setList"></div>
             <div class="set-btns">
@@ -359,8 +357,8 @@ BJ1023213B</textarea>
     /* v7.9: 两个外链脚本也带加载时间戳（document.write 同步插入，保证在主脚本之前执行） */
     (function () {
         var t = Date.now();
-        document.write('<script src="../js/CSInterface.js?v=7.9&t=' + t + '"><\/script>' +
-            '<script src="../js/runner.js?v=7.9&t=' + t + '"><\/script>');
+        document.write('<script src="../js/CSInterface.js?v=8.3&t=' + t + '"><\/script>' +
+            '<script src="../js/runner.js?v=8.3&t=' + t + '"><\/script>');
     })();
     </script>
     <script>
@@ -389,9 +387,20 @@ BJ1023213B</textarea>
 
         // v5.8: 五个页签（物流码 / 条码 / 整理图片 / 换位置 / 扩展）；沿用表驱动写法（纯 class 切换、零重渲染）。
         // v6.1: 页签顺序/显隐可以在设置里改，记住当前页用于隐藏后自动跳走。
+        // v8.3: 当前页签也记进 localStorage —— 点 ↻ 刷新或重开面板后回到原来那一页（原来刷新会跳回物流码）。
+        var TAB_CUR_KEY = "chajian.currentTab.v1";
         var currentTab = "barcode";
+        function saveCurrentTab(which) {
+            try { localStorage.setItem(TAB_CUR_KEY, which); } catch (e) { }
+        }
+        function restoreCurrentTab() {
+            var saved = "";
+            try { saved = localStorage.getItem(TAB_CUR_KEY) || ""; } catch (e) { }
+            if (saved && saved !== currentTab && moduleByKey(saved) && !isTabOff(saved)) switchTab(saved);
+        }
         function switchTab(which) {
             currentTab = which;
+            saveCurrentTab(which);
             var tabs = { barcode: "tabBarcode", ean: "tabEan", organize: "tabOrganize", swap: "tabSwap", expand: "tabExpand", mask: "tabMask", book: "tabBook" };
             var panes = { barcode: "paneBarcode", ean: "paneEan", organize: "paneOrganize", swap: "paneSwap", expand: "paneExpand", mask: "paneMask", book: "paneBook" };
             Object.keys(tabs).forEach(function (k) {
@@ -507,12 +516,17 @@ BJ1023213B</textarea>
         // v7.7: 点过「恢复默认」先只记个标记 —— 和各页选项的恢复一起留到「确认」才真正执行，
         //   点「关闭」整体放弃（原来点恢复默认当场就清掉选项，和「点确认才保存」对不上）。
         var setResetPending = false;
+        // v8.3: 打开弹层前记住焦点（通常是齿轮键），关闭后还原；键盘 Esc 关闭 / Enter 确认
+        var setPrevFocus = null;
 
         function openSettings() {
             setDraft = { order: tabState.order.slice(), off: tabState.off.slice() };
             setResetPending = false;
+            setPrevFocus = document.activeElement;
             drawSetRows();
             document.getElementById("setMask").className = "set-mask";
+            var dlg = document.getElementById("setModal");
+            if (dlg) { try { dlg.focus(); } catch (eF) { } }   // v8.3: 键盘用户直接进弹层，Esc/Enter 可用
         }
 
         function drawSetRows() {
@@ -616,6 +630,10 @@ BJ1023213B</textarea>
             setDraft = null;
             document.getElementById("setMask").className = "set-mask hidden";
             if (doReset) resetState();
+            // v8.3: 焦点还给打开前的元素（默认齿轮键），键盘用户不会「丢焦点」
+            var back = (setPrevFocus && setPrevFocus.focus) ? setPrevFocus : document.getElementById("btnSet");
+            setPrevFocus = null;
+            if (back) { try { back.focus(); } catch (eFo) { } }
         }
 
         function commitSettings() {
@@ -649,6 +667,24 @@ BJ1023213B</textarea>
             var list = document.getElementById("setList");
             if (list) list.addEventListener("mousedown", onSetGripDown);
             try { window.addEventListener("blur", endSetDrag); } catch (eBl) { }
+            // v8.3: 设置弹层键盘支持 —— Esc 关闭放弃改动、Enter 确认保存（按钮上的 Enter 交给按钮自己）
+            document.addEventListener("keydown", function (e) {
+                var sm = document.getElementById("setMask");
+                if (!sm || /\bhidden\b/.test(sm.className)) return;
+                var key = e.key || "";
+                if (key === "Escape" || key === "Esc" || e.keyCode === 27) {
+                    if (e.preventDefault) e.preventDefault();
+                    if (e.stopPropagation) e.stopPropagation();
+                    closeSettings(false);
+                    return;
+                }
+                if (key === "Enter" || e.keyCode === 13) {
+                    var tag = (e.target && e.target.tagName) ? String(e.target.tagName).toUpperCase() : "";
+                    if (tag === "BUTTON") return;
+                    if (e.preventDefault) e.preventDefault();
+                    commitSettings();
+                }
+            });
         }
 
         // ===== v7.6: 全控件记忆（方案 A）=====
@@ -672,7 +708,6 @@ BJ1023213B</textarea>
             swapBounds: ["swapBoundsGeo", "swapBoundsVis"],
             swapScale: ["swapScaleNone", "swapScaleWidth", "swapScaleHeight", "swapScaleFit"],
             swapBase: ["swapBaseFirst", "swapBaseLeft"],
-            maskMode: ["maskFrames", "maskAll"],
             maskScope: ["maskDoc", "maskSel"]
         };
 
@@ -777,7 +812,7 @@ BJ1023213B</textarea>
             if (typeof syncSegGroup === "function" && typeof SCALE_SEG !== "undefined") syncSegGroup(SCALE_SEG);
             if (typeof syncSegGroup === "function" && typeof BASE_SEG !== "undefined") syncSegGroup(BASE_SEG);
             if (typeof updateBaseAvailability === "function") updateBaseAvailability();
-            if (typeof maskSyncMode === "function" && document.getElementById("btnMask")) maskSyncMode();
+            if (typeof maskUpdateButton === "function" && document.getElementById("btnMask")) maskUpdateButton();
             if (typeof maskSyncScope === "function" && document.getElementById("btnMask")) maskSyncScope();
             if (typeof bookSyncTotals === "function" && document.getElementById("btnBook")) bookSyncTotals();
         }
@@ -992,7 +1027,6 @@ BJ1023213B</textarea>
             var idx = readEanType();
             var res = validateEanLines(idx, box ? box.value : "");
             if (!res.ok) {
-                alert(res.msg);
                 setEanStatus(res.msg, true);
                 return;
             }
@@ -1279,11 +1313,11 @@ BJ1023213B</textarea>
         var maskData = null;      // 最近一次检测结果（数字块按它算，和 jsx 的 counts 同口径）
         var maskInfo = null;      // 最近一次文档信息（用来显示「选中 N 个」）
         var maskArmTimer = 0;     // 「再点一次确认」的 3 秒计时器
-        var maskArmed = false;
+        var maskArmMode = "";     // v8.0: 正在等二次确认的按钮（"" / "frames" / "all"）
 
         function maskEl(id) { return document.getElementById(id); }
         function maskScope() { return maskEl("maskSel").checked ? "selection" : "document"; }
-        function maskMode() { return maskEl("maskAll").checked ? "all" : "frames"; }
+        function maskArmBtn(mode) { return maskEl(mode === "all" ? "btnMaskAll" : "btnMask"); }
 
         // 与 jsx 的 parseTol 同口径：空/负数/非数字退回 0.5，上限 100
         function maskTol() {
@@ -1358,46 +1392,22 @@ BJ1023213B</textarea>
                 (maskEl("cmcBig").checked ? "，会一起删除" : "（「删无填色大框」已关，不处理）");
         }
 
-        // 主按钮文案跟方式和检测数字走；确认态由 maskArm 接管，这里不覆盖
+        // v8.0: 底部两个按钮各自带数字；确认态由 maskArmMode 接管，这里不覆盖
+        // v8.2: 颜色对调 —— 清除多余外框(红) / 全部释放蒙版(灰)；文案统一为「动词 + 数量 + 名词」
         function maskUpdateButton() {
-            var b = maskEl("btnMask");
-            if (!b || maskArmed) return;
-            var all = maskMode() === "all", r = maskData, n;
-            b.className = "panel-action" + (all ? " btn-danger" : "");
-            if (all) {
-                n = r ? maskCounts(r).all : 0;
-                b.textContent = n ? "全部释放 " + n + " 个" : "全部释放";
-                b.title = "⚠ 会露出被裁掉的内容 · Ctrl/Cmd+Z 可撤销";
-            } else {
+            var bF = maskEl("btnMask"), bA = maskEl("btnMaskAll"), r = maskData, n;
+            if (bF && maskArmMode !== "frames") {
+                bF.className = "panel-action btn-danger";
                 n = r ? maskCounts(r).frames + (maskEl("cmcBig").checked ? maskCounts(r).big : 0) : 0;
-                b.textContent = r ? (n ? "清除 " + n + " 个多余外框" : "没有多余外框") : "清除多余外框";
-                b.title = "真实裁切会保留 · Ctrl/Cmd+Z 可撤销";
+                bF.textContent = r ? (n ? "清除 " + n + " 个多余外框" : "没有多余外框") : "清除多余外框";
+                bF.title = "真实裁切会保留 · Ctrl/Cmd+Z 可撤销";
             }
-        }
-
-        // v7.8: 「删蒙版路径」只在「全部释放」时生效（frames 模式 jsx 固定按删处理，不看这个勾）——
-        //   方式=清除外框时置灰，切回全部释放恢复可勾。
-        function maskSyncDelete() {
-            var inp = maskEl("cmcDelete");
-            if (!inp) return;
-            var off = maskMode() !== "all";
-            inp.disabled = off;
-            var row = inp.parentNode;
-            if (row && row.classList) {
-                if (off) row.classList.add("is-disabled"); else row.classList.remove("is-disabled");
+            if (bA && maskArmMode !== "all") {
+                bA.className = "panel-action btn-2nd";
+                n = r ? maskCounts(r).all : 0;
+                bA.textContent = r ? (n ? "全部释放 " + n + " 个蒙版" : "没有可释放的蒙版") : "全部释放蒙版";
+                bA.title = "⚠ 会露出被裁掉的内容 · Ctrl/Cmd+Z 可撤销";
             }
-        }
-
-        function maskSyncMode() {
-            maskEl("segMaskFrames").className = "seg-item" + (maskEl("maskFrames").checked ? " is-on" : "");
-            maskEl("segMaskAll").className = "seg-item" + (maskEl("maskAll").checked ? " is-on" : "");
-            // v7.8.2: 「方式」右侧小字跟着方式切换（去掉 ⚠ 后把警示放回这里）
-            var note = maskEl("maskModeNote");
-            if (note) {
-                note.textContent = maskMode() === "all" ? "会露出被裁掉的内容" : "清除外框只删没裁到东西的";
-            }
-            maskSyncDelete();
-            maskUpdateButton();
         }
 
         function maskSyncScope() {
@@ -1459,7 +1469,7 @@ BJ1023213B</textarea>
 
         function maskCancelArm() {
             if (maskArmTimer) { clearTimeout(maskArmTimer); maskArmTimer = 0; }
-            if (maskArmed) { maskArmed = false; maskUpdateButton(); }
+            if (maskArmMode) { maskArmMode = ""; maskUpdateButton(); }
         }
 
         // v7.7: 「恢复默认」把容差 / 临时解锁等改回初始值后，旧数字是按旧选项算的 ——
@@ -1474,25 +1484,30 @@ BJ1023213B</textarea>
         }
 
         // 碰不得的组合要求点第二次：整个文档，或「全部释放」（原来只对文档拦，选中范围直接跑）
-        function maskNeedConfirm() {
-            return maskMode() === "all" || maskScope() === "document";
+        // v8.0: 方式改由点击的按钮决定（mode 参数），不再读分段单选
+        function maskNeedConfirm(mode) {
+            return mode === "all" || maskScope() === "document";
         }
 
-        function maskRunClick() {
-            if (!maskNeedConfirm()) { maskRun(); return; }
-            var b = maskEl("btnMask");
-            if (!maskArmed) {
-                maskArmed = true;
-                b.className = "panel-action is-confirm";
+        function maskRunClick(mode) {
+            mode = mode === "all" ? "all" : "frames";
+            // 点了另一颗按钮：先撤掉前一颗的确认态，再按新按钮的规则来
+            if (maskArmMode && maskArmMode !== mode) maskCancelArm();
+            if (!maskNeedConfirm(mode)) { maskCancelArm(); maskRun(mode); return; }
+            var b = maskArmBtn(mode);
+            if (!b) return;
+            if (maskArmMode !== mode) {
+                maskArmMode = mode;
+                b.className = "panel-action " + (mode === "all" ? "btn-2nd" : "btn-danger") + " is-confirm";
                 b.textContent = "再点一次确认";
-                b.title = maskScope() === "document"
-                    ? "会处理整个文档 · Ctrl/Cmd+Z 可撤销"
-                    : "会露出被裁掉的内容 · Ctrl/Cmd+Z 可撤销";
+                b.title = mode === "all"
+                    ? "会露出被裁掉的内容 · Ctrl/Cmd+Z 可撤销"
+                    : "会处理整个文档 · Ctrl/Cmd+Z 可撤销";
                 maskArmTimer = setTimeout(function () { maskArmTimer = 0; maskCancelArm(); }, 3000);
                 return;
             }
             maskCancelArm();
-            maskRun();
+            maskRun(mode);
         }
 
         function maskRenderRun(r) {
@@ -1514,11 +1529,12 @@ BJ1023213B</textarea>
             maskStatus(txt, !!r.errorCount);
         }
 
-        function maskRun() {
+        function maskRun(mode) {
+            mode = mode === "all" ? "all" : "frames";
             if (!window.__adobe_cep__) { maskStatus("浏览器预览模式，读不到 Illustrator。", true); return; }
             runZWFunction("clipmask_cleaner.jsx", "ZW_clipMaskRun", {
                 scope: maskScope(),
-                mode: maskMode(),
+                mode: mode,
                 deleteMask: maskEl("cmcDelete").checked,
                 ungroup: maskEl("cmcUngroup").checked,
                 unlock: maskEl("cmcUnlock").checked,
@@ -1529,7 +1545,7 @@ BJ1023213B</textarea>
                 keepNamed: true
             }, {
                 silent: true,
-                button: maskEl("btnMask"),
+                button: maskArmBtn(mode),
                 statusId: "statusMask",
                 // 大稿整篇扫 + 多轮，给足 5 分钟，别误报超时
                 timeout: 300000,
@@ -1546,10 +1562,6 @@ BJ1023213B</textarea>
 
         function bindMaskPage() {
             if (!maskEl("btnMask")) return;
-            var modes = ["maskFrames", "maskAll"], i;
-            for (i = 0; i < modes.length; i++) {
-                maskEl(modes[i]).onchange = function () { maskCancelArm(); maskSyncMode(); };
-            }
             maskEl("maskDoc").onchange = function () { maskCancelArm(); maskSyncScope(); maskScan(false); };
             maskEl("maskSel").onchange = function () { maskCancelArm(); maskSyncScope(); maskScan(false); };
             maskEl("cmcUnlock").onchange = function () { maskScan(false); };
@@ -1557,9 +1569,8 @@ BJ1023213B</textarea>
             maskEl("cmcBig").onchange = function () { maskNums(maskData); };
             maskEl("maskTol").onchange = function () { maskScan(false); };
             maskEl("cmcRefresh").onclick = function () { maskEnter(); };
-            maskEl("btnMask").onclick = maskRunClick;
-            maskSyncMode();
             maskSyncScope();
+            maskUpdateButton();
             maskNums(null);
         }
 
@@ -1724,6 +1735,7 @@ BJ1023213B</textarea>
         bindBookPage();
         bindState();
         applyTabLayout();
+        restoreCurrentTab();   // v8.3: 恢复上次停留的页签（不存在/被隐藏则维持默认）
     </script>
 </body>
 </html>

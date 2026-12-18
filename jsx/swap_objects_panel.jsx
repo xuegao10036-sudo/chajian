@@ -87,7 +87,6 @@ function ZW_swapObjectsRun(panelCfg) {
     // =====================================================
     if (app.documents.length === 0) {
         var noDoc = "请先打开一个 Illustrator 文档。";
-        alert(noDoc);
         return zwsResult(0, true, noDoc);
     }
 
@@ -95,7 +94,6 @@ function ZW_swapObjectsRun(panelCfg) {
     var sel = doc.selection;
     if (!sel || sel.length < 2) {
         var few = "请先选中 2 个对象（第一个和第二个互换位置）。";
-        alert(few);
         return zwsResult(0, true, few);
     }
 
@@ -104,13 +102,11 @@ function ZW_swapObjectsRun(panelCfg) {
     sel = doc.selection;
     if (!sel || sel.length < 2) {
         var guideOnly = "选中的对象不足 2 个（参考线不参与换位置）。请再选一个对象后重试。";
-        alert(guideOnly);
         return zwsResult(0, true, guideOnly);
     }
 
     if (!swapX && !swapY && !swapOrder && scaleMode === "none" && !takeAnyStyle && !swapOutline && !swapEmbed) {
         var nothing = "X 轴、Y 轴、图层顺序、尺寸匹配、吸取属性、转曲/嵌入都没选，没有可执行的操作。";
-        alert(nothing);
         return zwsResult(0, true, nothing);
     }
 
@@ -146,12 +142,10 @@ function ZW_swapObjectsRun(panelCfg) {
 
         if (!isFinite(ratio) || ratio <= 0) {
             var badSize = "尺寸异常，没法按「" + SCALE_CN[scaleMode] + "」缩放（对象宽或高为 0）。";
-            alert(badSize);
             return zwsResult(0, true, badSize);
         }
         if (ratio > 100 || ratio < 0.01) {
             var tooFar = "两个对象尺寸差得太多（约 " + Math.round(ratio * 100) + "%，已按缩放比例估算），已停下，避免把画面缩飞。请先手动调整其中一个。";
-            alert(tooFar);
             return zwsResult(0, true, tooFar);
         }
 
@@ -162,7 +156,6 @@ function ZW_swapObjectsRun(panelCfg) {
                 otherData.obj.resize(pct, pct, true, true, true, true, pct, Transformation.CENTER);
             } catch (eScale) {
                 var scaleFail = "缩放失败：另一个对象被锁定或不可缩放。";
-                alert(scaleFail);
                 return zwsResult(0, true, scaleFail);
             }
             scaledPct = pct;

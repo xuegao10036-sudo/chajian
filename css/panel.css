@@ -26,6 +26,14 @@
      右侧加四周外扩输入框（默认 3mm, 取值 0~100）; 剪切蒙版「方式」右侧小字随方式切换。
    2026-12-17 (v7.9): 侧栏底部设置齿轮上方加「刷新面板」图标键（同款 28px 圆形），
      配合面板页首的 &t= 时间戳加载，更新插件后点一下重载，不用重启 Illustrator。
+   2026-12-18 (v8.0): 剪切蒙版页去掉「方式」分段与说明小字 —— 底部改成上下两个按钮
+     「清除多余外框」（灰）/「全部释放」（红），按钮各自带数量；「删蒙版路径」不再置灰。
+     删除已无用的 .check-row.is-disabled。
+   2026-12-18 (v8.1): 剪切蒙版页底部两颗按钮整体对调 —— 上「全部释放」（红）/ 下「清除多余外框」（灰）。
+   2026-12-18 (v8.2): 按钮颜色对调 —— 上「全部释放」（灰 btn-2nd）/ 下「清除多余外框」（红 btn-danger）；
+     按钮文案统一成「动词 + 数量 + 名词」。
+   2026-12-18 (v8.3): 键盘焦点可见 —— 页签 / 图标键 / 胶囊按钮 / 设置弹层按钮加 :focus-visible 蓝色焦点圈；
+     设置弹层容器聚焦时不出轮廓（内部控件仍各自有焦点圈）。
    注: 本文件为两个面板共用, 底色与字号的变化整理图片-ZW 也会一并生效(有意统一)。 */
 html, body {
     margin: 0;
@@ -251,15 +259,8 @@ summary {
     accent-color: #1a73e8;
     cursor: pointer;
 }
-/* v7.8: 选项在当前方式下不起作用时置灰（如「清除外框」下的「删蒙版路径」） */
-.check-row.is-disabled {
-    color: #6f6f6f;
-    cursor: default;
-}
-.check-row.is-disabled input[type="checkbox"] {
-    opacity: .4;
-    cursor: default;
-}
+/* v7.8: 选项在当前方式下不起作用时置灰（v8.0 起「方式」分段删掉、改双按钮，「删蒙版路径」不再置灰，
+   该规则随之删除） */
 /* v5.5: 统一高度 / 统一宽度改单选框 —— 与复选框同尺寸同蓝，只有形状不同 */
 .check-row input[type="radio"] {
     width: 14px;
@@ -945,4 +946,24 @@ input[type="number"]::-webkit-outer-spin-button {
 }
 #paneBook .bk-pad .unit {
     flex: 0 0 auto;
+}
+
+/* ============================================================
+   v8.3: 键盘焦点可见（:focus-visible）
+   —— 只给键盘聚焦画焦点圈，鼠标点击不出圈，不影响现有配色。
+   用面板信息蓝 #62a8ff，与输入框 focus 描边 / 提示色同源。
+   ============================================================ */
+.tab:focus-visible,
+.tab-set:focus-visible,
+.panel-action:focus-visible,
+.set-btn:focus-visible,
+.seg-item:focus-within {
+    outline: 2px solid #62a8ff;
+    outline-offset: 2px;
+}
+.seg-item:focus-within {
+    outline-offset: -2px;    /* 分段控件在槽内，焦点圈往里收，不顶出胶囊槽 */
+}
+.set-modal:focus {
+    outline: none;           /* 弹层容器只接收焦点，不画圈；内部按钮各自走 focus-visible */
 }

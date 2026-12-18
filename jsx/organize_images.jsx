@@ -83,7 +83,6 @@ function ZW_organizeImagesRun(panelCfg) {
     if (mode !== "width") mode = DEFAULT_MODE;
 
     if (app.documents.length === 0) {
-        alert("请先打开一个 Illustrator 文件。");
         return zwsOrgResult(0, true, "请先打开一个 Illustrator 文件。");
     }
 
@@ -91,7 +90,6 @@ function ZW_organizeImagesRun(panelCfg) {
     var sel = doc.selection;
 
     if (!sel || sel.length < 2) {
-        alert("请先选中 2 个或以上需要整理的图片。");
         return zwsOrgResult(0, true, "请先选中 2 个或以上需要整理的图片。");
     }
 
@@ -151,7 +149,6 @@ function ZW_organizeImagesRun(panelCfg) {
             why = "检测到 " + guideList.length + " 条参考线，但参考线要跟着图片走，"
                 + "还需要至少 2 张图片。请把图片一起选中再运行。";
         }
-        alert(why);
         return zwsOrgResult(0, true, why);
     }
 
