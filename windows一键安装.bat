@@ -3,7 +3,7 @@ setlocal
 rem ============================================================
 rem  Illustrator panels ZW  --  one-click install (Windows)
 rem  Bundle: chajian
-rem  Panel : "logistics code + barcode + organize images" (one panel, three tabs)
+rem  Panel : chajian (one panel, seven tabs)
 rem  Kept ASCII-only on purpose: Chinese text inside a .bat breaks
 rem  on machines whose console codepage is not 936.
 rem ============================================================
@@ -38,24 +38,17 @@ xcopy "%~dp0js"     "%DEST%\js"     /E /I /Y /Q >nul || set "FAIL=1"
 xcopy "%~dp0jsx"    "%DEST%\jsx"    /E /I /Y /Q >nul || set "FAIL=1"
 xcopy "%~dp0panels" "%DEST%\panels" /E /I /Y /Q >nul || set "FAIL=1"
 rem each xcopy checks its own errorlevel - a trailing check only reflects the last copy
-if not exist "%DEST%\CSXS\manifest.xml"                 set "FAIL=1"
-if not exist "%DEST%\css\panel.css"                     set "FAIL=1"
-if not exist "%DEST%\js\CSInterface.js"                 set "FAIL=1"
-if not exist "%DEST%\js\runner.js"                      set "FAIL=1"
-if not exist "%DEST%\jsx\barcode_generator_panel.jsx"   set "FAIL=1"
-if not exist "%DEST%\jsx\barcode_ean_panel.jsx"         set "FAIL=1"
-if not exist "%DEST%\jsx\organize_images.jsx"           set "FAIL=1"
-rem v5.7: fourth tab "swap objects" (adapted from SwapObjects.jsx, MIT)
-if not exist "%DEST%\jsx\swap_objects_panel.jsx"        set "FAIL=1"
-rem v5.8: fifth tab "expand" (Object > Expand, fill + stroke only)
-if not exist "%DEST%\jsx\expand_paths_panel.jsx"        set "FAIL=1"
-rem v7.0: sixth tab "clip mask cleaner" (ported from ClipMaskCleaner v1.3.2 by Qiaoke LU)
-if not exist "%DEST%\jsx\clipmask_cleaner.jsx"           set "FAIL=1"
-rem v7.1: seventh tab "book artboard" (cover / spine / flap blocks)
-if not exist "%DEST%\jsx\book_artboard.jsx"             set "FAIL=1"
-if not exist "%DEST%\panels\panel.html"                 set "FAIL=1"
+rem v8.4: check every file under the shipped folders automatically
+rem (no hard-coded 12-file list, so adding/removing a tab cannot drift)
+for %%D in (CSXS css js jsx panels) do (
+  for %%F in ("%~dp0%%D\*.*") do (
+    if not exist "%DEST%\%%D\%%~nxF" set "FAIL=1"
+  )
+)
+if not exist "%DEST%\CSXS\manifest.xml" set "FAIL=1"
+if not exist "%DEST%\panels\panel.html" set "FAIL=1"
 if defined FAIL echo       FAILED - see TROUBLESHOOTING below.
-if not defined FAIL echo       OK - 12 files copied.
+if not defined FAIL echo       OK - all files copied.
 
 echo.
 echo [2/3] Enable CEP debug mode (required for unsigned extensions)
@@ -72,7 +65,7 @@ echo.
 echo [3/3] Done.
 echo.
 echo   NEXT : restart Adobe Illustrator
-echo          Menu: Window -^> Extensions -^> chajian (the renamed panel)
+echo          Menu: Window -^> Extensions -^> the panel named Plugin (see CSXS\manifest.xml)
 echo.
 
 if not defined FAIL echo All done. You can close this window.
@@ -82,7 +75,7 @@ if defined FAIL echo   TROUBLESHOOTING
 if defined FAIL echo   1. Extract the ZIP first, then run this file from the
 if defined FAIL echo      extracted folder. Do NOT run it from inside the ZIP.
 if defined FAIL echo   2. Avoid Chinese characters or spaces in the folder path.
-if defined FAIL echo      Example: put the folder in D:\ailight first.
+if defined FAIL echo      Example: put the folder in D:\chajian first.
 if defined FAIL echo   3. If this file is blocked: right-click it, Properties,
 if defined FAIL echo      tick "Unblock" at the bottom, OK, then run again.
 if defined FAIL echo   4. Last resort: right-click, "Run as administrator".

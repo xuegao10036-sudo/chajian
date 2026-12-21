@@ -16,7 +16,10 @@
             if (window.__adobe_cep__ && window.__adobe_cep__.evalScript) {
                 window.__adobe_cep__.evalScript(script, callback || function () {});
             } else {
-                alert("没有检测到 Adobe CEP 环境，请在 Illustrator 的扩展面板中打开。");
+                // v8.4: 不再弹 alert（全插件统一走面板内提示）；浏览器预览只在控制台留一条错误
+                if (typeof console !== "undefined" && console.error) {
+                    console.error("没有检测到 Adobe CEP 环境，请在 Illustrator 的扩展面板中打开。");
+                }
             }
         };
         CSInterface.prototype.getSystemPath = function (pathType) {

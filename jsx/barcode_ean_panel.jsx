@@ -836,8 +836,6 @@ function ZW_barcodeEanRun(panelCfg) {
             }
         }
 
-        doc.selection = [group];
-        app.redraw();
         return group;
     }
 
@@ -928,24 +926,36 @@ function ZW_barcodeEanRun(panelCfg) {
     }
 
     var generated = 0;
+    var generatedGroups = [];
+    // v8.4: 批量生成时不在 generateBarcode() 里逐条改选区 / 重绘 ——
+    //   几十行代码会触发几十次全画布重绘；统一到外层循环结束后一次选中、一次重绘。
+    function commitGeneratedSelection() {
+        if (!generatedGroups.length) return;
+        try { doc.selection = generatedGroups; } catch (eSelGen) { }
+        try { app.redraw(); } catch (eRedrawGen) { }
+    }
     // 与上一批保持 5mm 行距（沿用本批内部的 spacing 口径）
     var nextTop = (scanLowest === null) ? null : (scanLowest - 5 * MM_TO_PT);
     for (var gi = 0; gi < codeList.length; gi++) {
         try {
             var group = generateBarcode(typeIndex, codeList[gi], heightMm, wideRatio, nextTop, fontPick);
             if (!group) {
+                commitGeneratedSelection();
                 return zwsResult(generated, true, "已生成 " + generated + " 个条码，第 " + (gi + 1) + " 个失败。");
             }
             generated++;
+            generatedGroups.push(group);
             try {
                 nextTop = group.geometricBounds[3] - 5 * MM_TO_PT;
             } catch (eBounds) {
                 nextTop = null;
             }
         } catch (eGen) {
+            commitGeneratedSelection();
             return zwsResult(generated, true, "已生成 " + generated + " 个条码，第 " + (gi + 1) + " 个失败：" + eGen);
         }
     }
+    commitGeneratedSelection();
 
     var tail = "";
     // v6.5: 没装 OCR-B 时明说 —— 数字用的是替代字体，位置已按该字体校正。

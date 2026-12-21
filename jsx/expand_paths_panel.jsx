@@ -131,8 +131,11 @@ function ZW_expandPathsRun(panelCfg) {
         return zwsResult(0, true, "扩展失败："
             + String(err && err.message ? err.message : err) + "。");
     } finally {
-        try { app.unloadAction(tmpSet, ""); } catch (eU1) { }
-        try { app.unloadAction(ACT_NAME, tmpSet); } catch (eU2) { }
+        // v8.4: dryRun / 前置失败早退时 tmpSet 还是空串，不再多余调用 unloadAction
+        if (tmpSet) {
+            try { app.unloadAction(tmpSet, ""); } catch (eU1) { }
+            try { app.unloadAction(ACT_NAME, tmpSet); } catch (eU2) { }
+        }
         try { if (tmpFile && tmpFile.exists) tmpFile.remove(); } catch (eRm) { }
         try { if (uiSaved !== null) app.userInteractionLevel = uiSaved; } catch (eUi3) { }
     }
@@ -140,6 +143,76 @@ function ZW_expandPathsRun(panelCfg) {
     // =====================================================
     // 收集可扩展目标
     // =====================================================
+    function hasTarget(list, it) {
+        for (var hi = 0; hi < list.length; hi++) {
+            if (list[hi] === it) return true;
+        }
+        return false;
+    }
+
+    function pushTarget(out, it) {
+        if (!hasTarget(out.list, it)) out.list.push(it);
+    }
+
+    function collectCompound(cp, out) {
+        if (!cp) { out.skip++; return; }
+        var bad = false;
+        try { if (cp.clipping === true) bad = true; } catch (eC0) { }
+        if (!bad) bad = isBlocked(cp);
+        if (bad) out.skip++;
+        else pushTarget(out, cp);
+    }
+
+    // v8.4: 「选中」范围与「全部」同口径 —— 跳过锁定/隐藏/参考线/蒙版，
+    //   复合路径只收整条；选中的组拆开只收组内可扩展路径（不再把 GroupItem 直接塞进选区，
+    //   否则组里的剪切蒙版路径也会被一起扩展，和「全部」范围结果不一致）。
+    function collectSelected(item, out, topLevel, depth) {
+        if (!item || depth > 40) return;
+        var tn = "";
+        try { tn = item.typename; } catch (eT0) { if (topLevel) out.skip++; return; }
+        var par, bad;
+        if (tn === "PathItem") {
+            par = "";
+            try { par = item.parent.typename; } catch (eP0) { }
+            if (par === "CompoundPathItem") {
+                var cpOwner = null;
+                try { cpOwner = item.parent; } catch (eCp0) { }
+                if (cpOwner) collectCompound(cpOwner, out);
+                return;   // 组件不重复入列
+            }
+            bad = false;
+            try { if (item.guides === true || item.clipping === true) bad = true; } catch (eG0) { }
+            if (!bad) bad = isBlocked(item);
+            if (bad) out.skip++;
+            else pushTarget(out, item);
+            return;
+        }
+        if (tn === "CompoundPathItem") {
+            collectCompound(item, out);
+            return;
+        }
+        if (tn === "GroupItem") {
+            if (isBlocked(item)) { out.skip++; return; }
+            var kids = null, kn = 0, before = out.list.length;
+            try { kids = item.pageItems; kn = kids.length; } catch (eKids) { kids = null; kn = 0; }
+            if (kids) {
+                for (var ki = 0; ki < kn; ki++) {
+                    var kid = null;
+                    try { kid = kids[ki]; } catch (eKid) { kid = null; }
+                    if (!kid) continue;
+                    var ktn = "";
+                    try { ktn = kid.typename; } catch (eKt) { continue; }
+                    if (ktn === "PathItem" || ktn === "CompoundPathItem" || ktn === "GroupItem") {
+                        collectSelected(kid, out, false, depth + 1);
+                    }
+                }
+            }
+            if (topLevel && out.list.length === before) out.skip++;
+            return;
+        }
+        if (topLevel) out.skip++;
+    }
+
     function collectTargets(sc) {
         var out = { list: [], skip: 0 };
         var i, it, tn, bad, par, ed, b, cur;
@@ -149,19 +222,7 @@ function ZW_expandPathsRun(panelCfg) {
             try { cur = doc.selection; } catch (eS) { cur = null; }
             if (!cur) cur = [];
             for (i = 0; i < cur.length; i++) {
-                it = cur[i];
-                tn = "";
-                try { tn = it.typename; } catch (eT) { continue; }
-                if (tn !== "PathItem" && tn !== "CompoundPathItem" && tn !== "GroupItem") { out.skip++; continue; }
-                if (tn === "PathItem") {
-                    par = "";
-                    try { par = it.parent.typename; } catch (eP0) { }
-                    if (par === "CompoundPathItem") { out.skip++; continue; }
-                    bad = false;
-                    try { if (it.guides === true || it.clipping === true) bad = true; } catch (eG0) { }
-                    if (bad) { out.skip++; continue; }
-                }
-                out.list.push(it);
+                collectSelected(cur[i], out, true, 0);
             }
             return out;
         }

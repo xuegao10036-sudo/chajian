@@ -4,7 +4,7 @@
      插件版本看 ExtensionBundleVersion / 下面 Extension 的 Version。2026-12-15 hotfix。 -->
 <ExtensionManifest Version="7.0"
     ExtensionBundleId="chajian"
-    ExtensionBundleVersion="8.3.0"
+    ExtensionBundleVersion="8.40.0"
     ExtensionBundleName="chajian"
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
 
@@ -93,9 +93,13 @@
          2026-12-18 (v8.3): 体验收敛 —— 记住当前页签(刷新/重开停在原页);
          全部 alert 弹窗改为面板内红字状态(5 个 jsx 23 处 + 面板/runner 各 1 处);
          设置弹层支持 Esc 关闭 / Enter 确认 / 焦点还原 + role=dialog; 页签与按钮加 :focus-visible;
-         runner 的 jsx 路径加 decodeURI, 兼容中文/空格安装目录。 -->
+         runner 的 jsx 路径加 decodeURI, 兼容中文/空格安装目录。
+         2026-12-21 (v8.40): 代码体检修复 —— 条码批量生成改到循环结束后统一选区/重绘一次;
+         「扩展」选中范围过滤对齐「全部」口径(跳过锁定/隐藏/参考线/蒙版, 组内拆开取路径);
+         移除 CSInterface 浏览器预览兜底 alert; 面板外链去掉冗余 ?v= 只留 ?t= 时间戳;
+         expand 的 finally 仅在实际加载动作后才 unloadAction; 安装脚本校验改自动扫描落地文件并更正旧文案。 -->
     <ExtensionList>
-        <Extension Id="chajian.combo" Version="8.3.0" />
+        <Extension Id="chajian.combo" Version="8.40.0" />
     </ExtensionList>
 
     <ExecutionEnvironment>

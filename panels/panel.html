@@ -7,7 +7,7 @@
     /* v7.9: 样式表带加载时间戳（document.write 同步写入）—— 点「刷新」重载面板时绕过 CEF 缓存，读到盘上最新文件 */
     (function () {
         var t = Date.now();
-        document.write('<link rel="stylesheet" href="../css/panel.css?v=8.3&t=' + t + '">');
+        document.write('<link rel="stylesheet" href="../css/panel.css?t=' + t + '">');
     })();
     </script>
 </head>
@@ -33,7 +33,7 @@
             <button class="tab-set tab-refresh" id="btnReload" type="button" title="刷新面板（更新插件后点这里，不用重启 Illustrator）" aria-label="刷新面板" onclick="reloadPanel()"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M17.65 6.35A7.95 7.95 0 0 0 12 4a8 8 0 1 0 7.75 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" fill="currentColor" stroke="currentColor" stroke-width="0.8" stroke-linejoin="round"/></svg></button>
             <!-- v6.1: 设置按钮挂在版本号上面（参考印前检查的齿轮位置） -->
             <button class="tab-set" id="btnSet" type="button" title="设置" aria-label="设置" onclick="openSettings()"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M19.14 12.94a7.07 7.07 0 0 0 .06-.94 7.07 7.07 0 0 0-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.03 7.03 0 0 0-1.63-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.59.24-1.13.56-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.72 8.84a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.62-.06.94s.02.63.06.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.3.6.22l2.39-.96c.5.38 1.04.7 1.63.94l.36 2.54c.04.24.25.42.5.42h3.84c.25 0 .46-.18.5-.42l.36-2.54c.59-.24 1.13-.56 1.63-.94l2.39.96c.22.08.47 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z" fill="currentColor"/></svg></button>
-            <span class="ver">v8.3</span>
+            <span class="ver">v8.40</span>
         </aside>
 
         <div class="panes">
@@ -357,8 +357,8 @@ BJ1023213B</textarea>
     /* v7.9: 两个外链脚本也带加载时间戳（document.write 同步插入，保证在主脚本之前执行） */
     (function () {
         var t = Date.now();
-        document.write('<script src="../js/CSInterface.js?v=8.3&t=' + t + '"><\/script>' +
-            '<script src="../js/runner.js?v=8.3&t=' + t + '"><\/script>');
+        document.write('<script src="../js/CSInterface.js?t=' + t + '"><\/script>' +
+            '<script src="../js/runner.js?t=' + t + '"><\/script>');
     })();
     </script>
     <script>
