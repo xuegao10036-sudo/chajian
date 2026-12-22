@@ -91,9 +91,9 @@ function ZW_barcodeGeneratorRun(panelCfg) {
     }
 
     if (codeList.length === 0) {
-        var emptyMsg = "没有检测到有效编码。";
-        if (badLines.length > 0) emptyMsg += " 含非法字符的行: " + badLinesText(badLines);
-        if (longLines.length > 0) emptyMsg += " 超出 " + MAX_CODE_LEN + " 位的行: " + longLinesText(longLines);
+        var emptyMsg = "没有检测到有效代码。";
+        if (badLines.length > 0) emptyMsg += "含非法字符的行：" + badLinesText(badLines) + "。";
+        if (longLines.length > 0) emptyMsg += "超出 " + MAX_CODE_LEN + " 位的行：" + longLinesText(longLines) + "。";
         return zwsResult(0, true, emptyMsg);
     }
 
@@ -105,7 +105,7 @@ function ZW_barcodeGeneratorRun(panelCfg) {
             var one = list[lj].code;
             if (one.length > 16) one = one.substring(0, 16) + "…";
             var needMm = labelWidthFor(list[lj].len);
-            parts.push("第 " + list[lj].line + " 行「" + one + "」(" + list[lj].len + " 位, 需要 " + needMm + " mm)");
+            parts.push("第 " + list[lj].line + " 行「" + one + "」（" + list[lj].len + " 位，需要 " + needMm + " mm）");
         }
         if (list.length > 3) parts.push("等 " + list.length + " 行");
         return parts.join("、");
@@ -131,7 +131,7 @@ function ZW_barcodeGeneratorRun(panelCfg) {
 
     // 安全检查：确保当前图层没有被锁定且可见
     if (workLayer.locked || !workLayer.visible) {
-        var lockMsg = "当前选中的图层已被锁定或隐藏，请解锁或选择其他图层后再运行脚本。";
+        var lockMsg = "当前选中的图层已被锁定或隐藏，请解锁或选择其他图层后，再点「生成物流码」。";
         return zwsResult(0, true, lockMsg); // 业务失败 → 前端标红(旧版只回传文本,前端一律当成功)
     }
 
@@ -320,7 +320,7 @@ function ZW_barcodeGeneratorRun(panelCfg) {
 
     // v3.3: 两个指定字体都没有 ⇒ 不生成, 而不是偷偷换成别的字体
     if (fontMissing) {
-        var missMsg = "未找到 方正黑体简体(" + FONT_TARGETS[0] + ") 或 方正黑体_GBK(" + FONT_TARGETS[1] + ")。"
+        var missMsg = "未找到 方正黑体简体（" + FONT_TARGETS[0] + "）或 方正黑体_GBK（" + FONT_TARGETS[1] + "）。"
             + "按设置不会用其他字体代替，本次未生成。请安装其中一个字体后重试。"
             + (fontScan.total > 0 ? "（已扫全部 " + fontScan.total + " 条字体）" : "");
         return zwsResult(0, true, missMsg);
@@ -521,19 +521,19 @@ function ZW_barcodeGeneratorRun(panelCfg) {
     }
     if (fontNotApplied > 0) {
         // v3.2: 字体"赋上了但没生效"(回读名字不一致) —— 这是衬线体事故的真正入口, 必须报
-        tail += " " + fontNotApplied + " 个条码的字体未生效(仍可能是默认字体), 请检查该字体是否真的安装。";
+        tail += " " + fontNotApplied + " 个条码的字体未生效（仍可能是默认字体），请检查该字体是否已正确安装。";
     }
     if (outlineFailed > 0) {
-        tail += " " + outlineFailed + " 个文字转曲失败, 请手动转曲。";
+        tail += " " + outlineFailed + " 个文字转曲失败，请手动转曲。";
     }
     if (textAttrFailed > 0) {
-        tail += " " + textAttrFailed + " 个条码的文字属性设置失败(字号可能不对), 建议重跑一次。";
+        tail += " " + textAttrFailed + " 个条码的文字属性设置失败（字号可能不对），建议重跑一次。";
     }
     if (badLines.length > 0) {
-        tail += " 跳过 " + badLines.length + " 行(含非法字符,仅支持半角字符): " + badLinesText(badLines);
+        tail += " 跳过 " + badLines.length + " 行（含非法字符，仅支持半角字符）：" + badLinesText(badLines) + "。";
     }
     if (longLines.length > 0) {
-        tail += " 跳过 " + longLines.length + " 行(超 " + MAX_CODE_LEN + " 位, 60 mm 标签内扫不出来): " + longLinesText(longLines);
+        tail += " 跳过 " + longLines.length + " 行（超 " + MAX_CODE_LEN + " 位，60 mm 标签内扫不出来）：" + longLinesText(longLines) + "。";
     }
 
     return zwsResult(codeList.length, false, "已生成 " + codeList.length + " 个条码。" + tail);

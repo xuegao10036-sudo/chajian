@@ -1,5 +1,7 @@
 (function () {
     var cs = new CSInterface();
+    // v8.48: 每次重载面板换一个戳；同一轮面板里 JSX 文件 mtime 没变就复用已加载的函数，避免每次点击都 evalFile 重读 49KB 脚本。
+    var loadStamp = Date.now();
 
     // 2026-09-11: 运行锁——批量生成条码耗时较长,期间连点按钮会排队重复执行,
     // 结果是在同一位置叠出两套条码。现在运行期间后续点击直接忽略。
@@ -201,6 +203,16 @@
         }
     }
 
+    function jsxCallExpr(filename, functionName, args) {
+        var full = escapePath(jsxFullPath(filename));
+        var key = escapePath(filename) + "::" + functionName;
+        return '(function(){var g=$.global,c=g.__zwJsxCache||(g.__zwJsxCache={}),k="' + key +
+            '",e=c[k],p="' + full + '",m=0;try{m=(new File(p)).modified.getTime();}catch(em){}' +
+            'if(!e||e.s!==' + loadStamp + '||e.m!==m||typeof e.f!=="function"){' +
+            '$.evalFile(p);e=c[k]={s:' + loadStamp + ',m:m,f:eval("' + functionName + '")};}' +
+            'return e.f(' + toScriptObject(args || {}) + ');})()';
+    }
+
     window.runZWScript = function (filename, options) {
         options = options || {};
         callJsx('$.evalFile("' + escapePath(jsxFullPath(filename)) + '")', options);
@@ -208,8 +220,7 @@
 
     window.runZWFunction = function (filename, functionName, args, options) {
         options = options || {};
-        callJsx('$.evalFile("' + escapePath(jsxFullPath(filename)) + '");' +
-            functionName + '(' + toScriptObject(args || {}) + ');', options);
+        callJsx(jsxCallExpr(filename, functionName, args), options);
     };
 
 })();

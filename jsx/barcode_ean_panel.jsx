@@ -391,7 +391,7 @@ function ZW_barcodeEanRun(panelCfg) {
             for (var i = 0; i < code.length; i++) {
                 var ch = code.charCodeAt(i);
                 if (ch < 32 || ch > 126) {
-                    return { ok: false, msg: "Code 128 仅支持标准 ASCII 可见字符 (编码 32-126)。" };
+                    return { ok: false, msg: "Code 128 仅支持标准 ASCII 可见字符（编码 32-126）。" };
                 }
             }
             return { ok: true, code: code, fixed: false };
@@ -402,7 +402,7 @@ function ZW_barcodeEanRun(panelCfg) {
             for (var j = 0; j < upper.length; j++) {
                 var c39 = upper.charAt(j);
                 if (c39 === "*" || !CODE39_MAP.hasOwnProperty(c39)) {
-                    return { ok: false, msg: "Code 39 不支持字符 '" + c39 + "'。\n支持：0-9, A-Z, - . $ / + % 及空格" };
+                    return { ok: false, msg: "Code 39 不支持字符「" + c39 + "」。\n支持：0-9、A-Z、- . $ / + % 及空格" };
                 }
             }
             return { ok: true, code: upper, fixed: upper !== code };
@@ -410,13 +410,13 @@ function ZW_barcodeEanRun(panelCfg) {
 
         if (typeIdx === 5) { // ITF-14
             if (!isDigitsOnly(code)) {
-                return { ok: false, msg: "ITF-14 / 交叉25码 只能包含数字 (0-9)。" };
+                return { ok: false, msg: "ITF-14（交叉 25 码）只能包含数字（0-9）。" };
             }
             if (code.length === 13) {
                 return { ok: true, code: code + calcMod10CheckDigit(code), fixed: true };
             }
             if (code.length % 2 !== 0) {
-                return { ok: false, msg: "交叉25码必须为偶数位数字（ITF-14 可输入 13 位自动补校验位或 14 位）。" };
+                return { ok: false, msg: "ITF-14（交叉 25 码）必须为偶数位数字（可输入 13 位自动补校验位，或 14 位）。" };
             }
             return { ok: true, code: code, fixed: false };
         }

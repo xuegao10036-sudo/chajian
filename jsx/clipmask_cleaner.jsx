@@ -367,9 +367,8 @@ var ZWCM = (function () {
     /* true  = shape fully contains rect r
        false = it does not
        null  = cannot tell (unsupported shape) */
-    function shapeContainsRect(item, kind, r) {
-        var polys, pb, p, i, poly;
-        try { polys = getPolys(item, kind); } catch (e) { return null; }
+    function polysContainRect(polys, r) {
+        var pb, p, i, poly;
         if (!polys || polys.length === 0) { return null; }
         if (polys.length === 1 && isAxisRect(polys[0])) {
             pb = polyBounds(polys[0]);
@@ -384,6 +383,12 @@ var ZWCM = (function () {
             }
         }
         return true;
+    }
+
+    function shapeContainsRect(item, kind, r) {
+        var polys;
+        try { polys = getPolys(item, kind); } catch (e) { return null; }
+        return polysContainRect(polys, r);
     }
 
     /* ------------------------------------------------------------------ */
@@ -486,19 +491,22 @@ var ZWCM = (function () {
        'crop'      - really crops something
        'uncertain' - text mask / unknown shape / bounds error -> keep */
     function classify(doc, g, tol) {
-        var cp = findClipPath(g), u, r, c, ab;
+        var cp = findClipPath(g), u, r, c, ab, polys;
         if (!cp.item || cp.kind === 'text') { return { kind: 'uncertain', cp: cp }; }
         effError = false;
         u = contentBounds(g.pageItems, cp.index);
         if (effError) { return { kind: 'uncertain', cp: cp }; }
         if (!u) { return { kind: 'frame', cp: cp }; }          /* nothing visible inside */
         r = shrinkB(u, tol);
-        c = shapeContainsRect(cp.item, cp.kind, r);
+        /* v8.48: flatten the clip shape once and reuse the polygons for both rect tests */
+        try { polys = getPolys(cp.item, cp.kind); } catch (ePolys) { polys = null; }
+        if (!polys || polys.length === 0) { return { kind: 'uncertain', cp: cp }; }
+        c = polysContainRect(polys, r);
         if (c === true) { return { kind: 'frame', cp: cp }; }
         if (c === null) { return { kind: 'uncertain', cp: cp }; }
         try {
             ab = bestArtboard(doc, copyB(cp.item.geometricBounds));
-            if (ab && shapeContainsRect(cp.item, cp.kind, shrinkB(ab, tol)) === true) {
+            if (ab && polysContainRect(polys, shrinkB(ab, tol)) === true) {
                 return { kind: 'oversized', cp: cp };
             }
         } catch (e) {}
@@ -749,21 +757,27 @@ var ZWCM = (function () {
     /* at least half the artboard OR wrapping all its visible siblings    */
     /* ------------------------------------------------------------------ */
 
-    function isBigFrameAt(doc, items, idx, tol) {
-        var p = items[idx], gb, ab, sib, poly;
+    function isBigFrameAt(doc, items, idx, tol, sibCache) {
+        var p = items[idx], gb, ab, poly;
         if (p.typename !== 'PathItem') { return false; }
         if (p.clipping || p.guides || p.filled || p.stroked) { return false; }
         if (isParentClippedGroup(p)) { return false; }
+        if (p.pathPoints.length !== 4) { return false; }
         poly = flattenPath(p);
         if (!isAxisRect(poly)) { return false; }
         if (!IGNORE_LOCK && !isEditable(p)) { return false; }
         gb = copyB(p.geometricBounds);
         ab = bestArtboard(doc, gb);
         if (ab && areaB(gb) >= 0.5 * areaB(ab)) { return true; }
-        effError = false;
-        sib = contentBounds(items, idx);
-        if (effError || !sib) { return false; }
-        return containsB(gb, sib, tol);
+        /* v8.48: candidate frame has no fill/stroke so union is unchanged; cache siblings once per container (was O(n) per candidate) */
+        if (!sibCache.done) {
+            effError = false;
+            sibCache.val = contentBounds(items, -1);
+            sibCache.err = effError;
+            sibCache.done = true;
+        }
+        if (sibCache.err || !sibCache.val) { return false; }
+        return containsB(gb, sibCache.val, tol);
     }
 
     function isParentClippedGroup(it) {
@@ -771,12 +785,12 @@ var ZWCM = (function () {
     }
 
     function cleanBigFramesIn(doc, container, tol) {
-        var items, i;
+        var items, i, sibCache = { done: false, val: null, err: false };
         try { items = container.pageItems; } catch (e) { return; }
         for (i = items.length - 1; i >= 0; i--) {
             try {
                 if (i >= items.length) { continue; }
-                if (isBigFrameAt(doc, items, i, tol)) { items[i].remove(); S.bigFrames++; }
+                if (isBigFrameAt(doc, items, i, tol, sibCache)) { items[i].remove(); S.bigFrames++; }
             } catch (e2) { addErr('CLEAN_FAIL', null, e2); }
         }
     }
@@ -790,11 +804,11 @@ var ZWCM = (function () {
         return out;
     }
 
-    function countBigFramesIn(doc, container, tol) {
+    function countBigFramesIn(doc, container, tol, sibCache) {
         var items, i, n = 0;
         try { items = container.pageItems; } catch (e) { return 0; }
         for (i = 0; i < items.length; i++) {
-            try { if (isBigFrameAt(doc, items, i, tol)) { n++; } } catch (e2) {}
+            try { if (isBigFrameAt(doc, items, i, tol, sibCache)) { n++; } } catch (e2) {}
         }
         return n;
     }
@@ -1034,7 +1048,7 @@ var ZWCM = (function () {
         tol = parseTol(tol);
         unl = (unlock === undefined) ? true : parseBool(unlock);
         IGNORE_LOCK = unl;
-        r = { ok: true, scope: scope, docName: '', clipGroups: 0, frames: 0, oversized: 0, crops: 0, uncertain: 0,
+        r = { ok: true, scope: scope, docName: '', sel: 0, clipGroups: 0, frames: 0, oversized: 0, crops: 0, uncertain: 0,
               nested: 0, locked: 0, compoundMasks: 0, textMasks: 0, layerMasks: 0, layerFrames: 0,
               bigFrames: 0, framesSkipped: 0, totalItems: 0, ms: 0 };
         try {
@@ -1049,12 +1063,14 @@ var ZWCM = (function () {
             r.totalItems = doc.pageItems.length;
             if (scope === 'selection') {
                 sel = selectionArray(doc);
+                r.sel = sel.length;
                 if (sel.length === 0) { IGNORE_LOCK = false; r.ok = false; r.fatal = 'NO_SELECTION'; return toJSON(r); }
                 b = newBuckets();
                 for (i = 0; i < sel.length; i++) { walk(sel[i], b, null); }
                 groups = b.clipGroups;
                 conts = b.groups;
             } else {
+                try { r.sel = selectionArray(doc).length; } catch (eSel) {}
                 gi = doc.groupItems; n = gi.length;
                 conts = [];
                 for (i = 0; i < n; i++) {
@@ -1100,7 +1116,9 @@ var ZWCM = (function () {
                     else { r.uncertain++; }
                 } catch (e2) { r.uncertain++; }
             }
-            for (i = 0; i < conts.length; i++) { r.bigFrames += countBigFramesIn(doc, conts[i], tol); }
+            for (i = 0; i < conts.length; i++) {
+                r.bigFrames += countBigFramesIn(doc, conts[i], tol, { done: false, val: null, err: false });
+            }
         } catch (e) {
             IGNORE_LOCK = false;
             r.ok = false;

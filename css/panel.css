@@ -36,6 +36,21 @@
      设置弹层容器聚焦时不出轮廓（内部控件仍各自有焦点圈）。
    2026-12-21 (v8.40): 样式未变（仅逻辑/健壮性修复与版本号推进：条码批量单次重绘、扩展选中过滤对齐、
      去 CSInterface 兜底 alert、外链缓存戳只留时间戳、安装脚本校验自动扫描）。
+   2026-12-21 (v8.41): 书本画板新增「出血」输入行（复用 .field / .input-unit，无新样式规则；
+     只在勾选「新建文档」时显示，默认 3mm）。
+   2026-12-21 (v8.42): 书本画板页分组收敛：新增 .bk-sec 分段标题（尺寸 / 生成选项 + 细线）、
+     .bk-opt / .bk-opt-num / .bk-opt-label（选项行左右对齐，外扩/出血小标签贴右）、
+     .bk-opt-new（新建文档行加顶部分隔线）；「文字标注」与「路径转参考线」并排一行；
+     #paneBook .block-label（书脊厚度）字号补齐到与其他页一致的 14px。
+   2026-12-21 (v8.43): 样式未变（仅 jsx 文字标注改名：左侧封底块写「封底宽」）。
+   2026-12-21 (v8.44): 样式未变（仅文案：文字标注→尺寸标注、路径转参考线→转为参考线，补悬停说明）。
+   2026-12-22 (v8.45): 换位置页加 .sw-sec 分组标题（位置 / 尺寸匹配 / 属性与预处理，与书本页 .bk-sec 同款细线）；
+     整理图片说明降为 12px .hint-line 两行并收紧间距（不再用 14px 正文）。
+   2026-12-22 (v8.46): 换位置页撤回 v8.45 的分组标题与加长文案，恢复 v8.44 的紧凑排版
+     （保留「基准」在勾选吸取属性时也可用的逻辑修复）。
+   2026-12-22 (v8.47): 书本画板页删掉「尺寸 / 生成选项」分组标题及其细线、新建文档行顶部分隔线
+     （.bk-sec / .bk-opt-new 规则一并移除；选项行左右贴齐规则保留）。
+   2026-12-22 (v8.48): 样式未变（仅性能：runner.js JSX 函数缓存 + 剪切蒙版扫描算法优化）。
    注: 本文件为两个面板共用, 底色与字号的变化整理图片-ZW 也会一并生效(有意统一)。 */
 html, body {
     margin: 0;
@@ -623,7 +638,6 @@ textarea::-webkit-scrollbar-thumb {
 #paneOrganize .field label,
 #paneOrganize .input-unit .unit,
 #paneOrganize .check-row,
-#paneOrganize p:not(.hint-line),
 #paneOrganize .status,
 #paneOrganize input[type="number"] {
     font-size: 14px;
@@ -632,7 +646,11 @@ textarea::-webkit-scrollbar-thumb {
     font-size: 15px;
 }
 #paneOrganize .hint-line {
+    margin: 8px 0 0;
     font-size: 12px;
+}
+#paneOrganize .hint-line + .hint-line {
+    margin-top: 4px;
 }
 /* ===== v5.7 (2026-12-08): 换位置页字号跟另三页同档 =====
    正文 / 复选框 / 参考点标签 14px，按钮 15px，辅助说明 12px —— 与 v4.8 的口径一致。 */
@@ -878,6 +896,7 @@ input[type="number"]::-webkit-outer-spin-button {
    ============================================================ */
 #paneBook .field label,
 #paneBook .input-unit .unit,
+#paneBook .block-label,
 #paneBook .check-row,
 #paneBook .status,
 #paneBook input[type="number"] {
@@ -887,6 +906,24 @@ input[type="number"]::-webkit-outer-spin-button {
     font-size: 15px;
 }
 #paneBook .check-inline { margin: 4px 0; }
+/* v8.42/v8.47: 选项行 —— 左边复选文字、右边「外扩 / 出血 [3] mm」贴齐（分组标题与分隔线已删） */
+#paneBook .bk-opt {
+    justify-content: space-between;
+    gap: 6px;
+    margin: 2px 0;
+}
+#paneBook .bk-opt .check-row { margin: 0; }
+#paneBook .bk-opt-num {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+#paneBook .bk-opt-label {
+    font-size: 12px;
+    color: #8f8f94;
+}
 /* v7.3: 书本画板页去掉了说明长句(#paneBook .hint-line 规则随之删除) */
 /* ============================================================
    v7.5: 书本画板页 —— 去掉顶部预览条（旧 .bk-head/.bk-preview/.bk-b/.bk-cap 等规则删除），
@@ -936,7 +973,7 @@ input[type="number"]::-webkit-outer-spin-button {
     text-overflow: ellipsis;
 }
 .bk-total.bk-bad { color: #f48771; }
-/* v7.8.2: 整版底框（C10）单独一行，后面跟四周外扩输入框（默认 3mm） */
+/* v7.8.2/v8.42: 整版底框 / 新建文档各占一行，后面跟右侧数字组（外扩 / 出血，默认 3mm） */
 #paneBook .bk-pad {
     flex: 0 0 auto;
     gap: 4px;

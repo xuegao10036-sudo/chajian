@@ -33,7 +33,7 @@
             <button class="tab-set tab-refresh" id="btnReload" type="button" title="刷新面板（更新插件后点这里，不用重启 Illustrator）" aria-label="刷新面板" onclick="reloadPanel()"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M17.65 6.35A7.95 7.95 0 0 0 12 4a8 8 0 1 0 7.75 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" fill="currentColor" stroke="currentColor" stroke-width="0.8" stroke-linejoin="round"/></svg></button>
             <!-- v6.1: 设置按钮挂在版本号上面（参考印前检查的齿轮位置） -->
             <button class="tab-set" id="btnSet" type="button" title="设置" aria-label="设置" onclick="openSettings()"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M19.14 12.94a7.07 7.07 0 0 0 .06-.94 7.07 7.07 0 0 0-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.03 7.03 0 0 0-1.63-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.59.24-1.13.56-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.72 8.84a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.62-.06.94s.02.63.06.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.3.6.22l2.39-.96c.5.38 1.04.7 1.63.94l.36 2.54c.04.24.25.42.5.42h3.84c.25 0 .46-.18.5-.42l.36-2.54c.59-.24 1.13-.56 1.63-.94l2.39.96c.22.08.47 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z" fill="currentColor"/></svg></button>
-            <span class="ver">v8.40</span>
+            <span class="ver">v8.48</span>
         </aside>
 
         <div class="panes">
@@ -61,12 +61,12 @@ BJ1023213B</textarea>
             <div class="field">
                 <label for="eanType">类型</label>
                 <select id="eanType">
-                    <option>EAN-13 中国标准</option>
+                    <option>EAN-13（中国标准）</option>
                     <option>EAN-8</option>
                     <option>UPC-A</option>
-                    <option>Code 128 (Auto)</option>
+                    <option>Code 128（自动）</option>
                     <option>Code 39</option>
-                    <option>ITF-14 / 交叉25码</option>
+                    <option>ITF-14（交叉 25 码）</option>
                 </select>
             </div>
             <div class="field">
@@ -113,10 +113,10 @@ BJ1023213B</textarea>
                     <input id="uniW" type="radio" name="uniMode"><span>统一宽度</span>
                 </label>
             </div>
-            <p>统一选中图片的高度或宽度后，按上面的每行数量与间距等距排列（等比缩放不变形）。</p>
+            <p class="hint-line">把选中的图片统一成相同高度或宽度，再按每行数量和间距等距排列（等比缩放不变形）。</p>
             <p class="hint-line">参考线会跟着离它最近的那张图片一起移动；参考线需先解锁（视图 &gt; 参考线 &gt; 锁定参考线）才能被选中。</p>
             <p id="statusOrganize" class="status">就绪。</p>
-            <button class="panel-action" id="btnOrganize" onclick="organizeImages()">一键整理图片</button>
+            <button class="panel-action" id="btnOrganize" onclick="organizeImages()">整理图片</button>
         </section>
 
         <!-- v5.7 (2026-12-08): 第四页签「换位置」—— 选中两个对象互换位置。
@@ -213,8 +213,8 @@ BJ1023213B</textarea>
             <p class="hint-line">只扩「填充 + 描边」，不碰投影/发光这类活效果；扩展不可撤销，先存盘。</p>
             <p id="statusExpand" class="status">就绪。</p>
             <div class="btn-duo">
-                <button class="panel-action btn-2nd" id="btnExpandSel" onclick="askExpand('sel')">扩选中</button>
-                <button class="panel-action btn-danger" id="btnExpandAll" onclick="askExpand('all')">扩全部</button>
+                <button class="panel-action btn-2nd" id="btnExpandSel" onclick="askExpand('sel')">扩展选中</button>
+                <button class="panel-action btn-danger" id="btnExpandAll" onclick="askExpand('all')">扩展全部</button>
             </div>
             <div class="confirm-bar pane-off" id="confirmExpand">
                 <p class="confirm-text" id="confirmExpandText"></p>
@@ -239,7 +239,7 @@ BJ1023213B</textarea>
                 <div class="cmc-num is-blue" id="cmcCropsBox"><b id="nMaskCrops">–</b><span>真实裁切</span></div>
                 <div class="cmc-num is-dim" id="cmcBigBox"><b id="nMaskBig">–</b><span>空大框</span></div>
             </div>
-            <label class="block-label">范围<span class="label-note">整个文档 / 只处理选中的</span></label>
+            <label class="block-label">范围<span class="label-note">按所选范围重新检测</span></label>
             <div class="seg" id="maskScopeSeg">
                 <label class="seg-item is-on" id="segMaskDoc">
                     <input type="radio" name="maskScope" id="maskDoc" checked><span>整个文档</span>
@@ -289,7 +289,17 @@ BJ1023213B</textarea>
              v7.5 (2026-12-16): 去掉顶部预览整块；书脊厚度输入框右侧加一列只读「总宽 xxmm」
              （每行书脊对应一行总宽，随输入实时更新）。
              v7.6 (2026-12-16): 总宽列与书脊框一起长高（3~12 行，超出两列同步滚动）；书脊框禁用
-             拖拽改高。全设置控件记忆（方案 A）+ 设置弹层「恢复默认」。 -->
+             拖拽改高。全设置控件记忆（方案 A）+ 设置弹层「恢复默认」。
+             v8.41 (2026-12-21): 「新建文档」勾选后出现「出血」输入（默认 3mm，四边统一），
+             通过 DocumentPreset.documentBleedOffset 写入新文档真实出血；旧版误用
+             documentBleedOffsetRect 所以以前没生效。
+             v8.42 (2026-12-21): 书本画板页分组整理 —— 「尺寸 / 生成选项」两段标题 + 细线；
+             「路径转参考线」「文字标注」并排一行；「整版底框」「新建文档」各占一行并把
+             外扩 / 出血数字贴右侧对齐（外扩、出血加了可见小标签）；新建文档相关行有顶部分隔线。
+             文案：勒口宽加悬停提示「0 = 无勒口」，新建文档悬停说明不动原文档。
+             v8.43 (2026-12-21): 仅 jsx 文字标注改名（左侧封底块写「封底宽」），面板无改动。
+             v8.44 (2026-12-21): 文案优化 ——「文字标注」→「尺寸标注」，「路径转参考线」→
+             「转为参考线」，两项都补悬停说明；结果文案同步说「尺寸标注」「整版底框（C10）」。 -->
         <section class="pane pane-off" id="paneBook">
             <div class="field">
                 <label for="bookCoverW">封面宽</label>
@@ -306,9 +316,9 @@ BJ1023213B</textarea>
                 </div>
             </div>
             <div class="field">
-                <label for="bookFlapW">勒口宽</label>
+                <label for="bookFlapW" title="填 0 即无勒口">勒口宽</label>
                 <div class="input-unit">
-                    <input id="bookFlapW" type="number" min="0" max="5000" step="0.1" value="70">
+                    <input id="bookFlapW" type="number" min="0" max="5000" step="0.1" value="70" title="0 = 无勒口">
                     <span class="unit">mm</span>
                 </div>
             </div>
@@ -318,18 +328,29 @@ BJ1023213B</textarea>
                 <div class="bk-totals" id="bkTotals" aria-label="总宽（只读）"></div>
             </div>
             <div class="check-inline">
-                <label class="check-row"><input id="bookGuides" type="checkbox"><span>路径转参考线</span></label>
-                <label class="check-row"><input id="bookNewDoc" type="checkbox"><span>新建文档</span></label>
+                <label class="check-row" title="生成的所有块都转成参考线（不可打印）"><input id="bookGuides" type="checkbox"><span>转为参考线</span></label>
+                <label class="check-row" title="在每个块下方和左侧标出宽高尺寸（青色 C100）"><input id="bookNote" type="checkbox"><span>尺寸标注</span></label>
             </div>
-            <div class="check-inline">
-                <label class="check-row"><input id="bookNote" type="checkbox"><span>文字标注</span></label>
+            <!-- v7.8.2/v8.42: 整版底框单独一行，右侧「外扩 [3] mm」贴右对齐 -->
+            <div class="check-inline bk-opt">
+                <label class="check-row" title="每个画板先铺一块 C10（浅青）矩形垫底，压在所有块最下面"><input id="bookBase" type="checkbox"><span>整版底框（C10）</span></label>
+                <div class="bk-opt-num">
+                    <span class="bk-opt-label" title="底框上下左右各外扩的毫米数；0 = 正好同画板">外扩</span>
+                    <div class="input-unit bk-pad">
+                        <input id="bookBasePad" type="number" min="0" max="100" step="0.1" value="3" title="底框上下左右各外扩的毫米数（默认 3）" aria-label="底框四周各外扩 mm">
+                        <span class="unit">mm</span>
+                    </div>
+                </div>
             </div>
-            <!-- v7.8.2: 整版底框单独一行 + 右侧外扩输入框（默认上下左右各多 3mm，0 = 正好同画板） -->
-            <div class="check-inline">
-                <label class="check-row" title="每个画板先铺一块 C10（浅青）矩形垫底，压在所有块最下面；右侧数字 = 上下左右各多出多少 mm"><input id="bookBase" type="checkbox"><span>整版底框（C10）</span></label>
-                <div class="input-unit bk-pad">
-                    <input id="bookBasePad" type="number" min="0" max="100" step="0.1" value="3" title="底框上下左右各外扩的毫米数（默认 3）" aria-label="底框四周各外扩 mm">
-                    <span class="unit">mm</span>
+            <!-- v8.41: 新建文档单独一行，右侧只在勾选时显示「出血 [3] mm」；v8.47 去掉顶部分隔线 -->
+            <div class="check-inline bk-opt" id="bookNewDocRow">
+                <label class="check-row" title="勾选则新建文档，不改当前文档；不勾则在当前文档最右侧加画板"><input id="bookNewDoc" type="checkbox"><span>新建文档</span></label>
+                <div class="bk-opt-num pane-off" id="bookBleedField">
+                    <span class="bk-opt-label" title="仅对新建文档生效，四边统一（需 Illustrator CC2018+）">出血</span>
+                    <div class="input-unit bk-pad">
+                        <input id="bookBleed" type="number" min="0" max="25.4" step="0.1" value="3" title="新建文档时四边统一出血（mm），默认 3；需 Illustrator CC2018+" aria-label="新建文档四边出血（mm）">
+                        <span class="unit">mm</span>
+                    </div>
                 </div>
             </div>
             <p id="statusBook" class="status">就绪。</p>
@@ -699,7 +720,7 @@ BJ1023213B</textarea>
             "cmcUngroup", "cmcBig", "cmcUnlock", "cmcEmpty", "cmcOversized", "cmcDelete",
             "bookGuides", "bookNewDoc", "bookNote", "bookBase"
         ];
-        var STATE_NUMS = ["eanHeight", "maxPerRow", "gap", "maskTol", "bookCoverW", "bookCoverH", "bookFlapW", "bookBasePad"];
+        var STATE_NUMS = ["eanHeight", "maxPerRow", "gap", "maskTol", "bookCoverW", "bookCoverH", "bookFlapW", "bookBleed", "bookBasePad"];
         var STATE_TEXTS = ["bookSpines"];
         var STATE_SELECTS = ["eanType"];
         var STATE_RADIOS = {
@@ -927,7 +948,7 @@ BJ1023213B</textarea>
             if (code.length === 0) return { ok: false, msg: "请输入条码内容。" };
 
             if (idx === 0) {
-                if (!isDigitsOnly(code)) return { ok: false, msg: "EAN-13 只能包含数字 (0-9)。" };
+                if (!isDigitsOnly(code)) return { ok: false, msg: "EAN-13 只能包含数字（0-9）。" };
                 if (code.length === 12) return { ok: true, code: code + eanCheckDigit(code), fixed: true };
                 if (code.length === 13) {
                     var exp13 = eanCheckDigit(code.substring(0, 12));
@@ -940,7 +961,7 @@ BJ1023213B</textarea>
             }
 
             if (idx === 1) {
-                if (!isDigitsOnly(code)) return { ok: false, msg: "EAN-8 只能包含数字 (0-9)。" };
+                if (!isDigitsOnly(code)) return { ok: false, msg: "EAN-8 只能包含数字（0-9）。" };
                 if (code.length === 7) return { ok: true, code: code + eanCheckDigit(code), fixed: true };
                 if (code.length === 8) {
                     var exp8 = eanCheckDigit(code.substring(0, 7));
@@ -953,7 +974,7 @@ BJ1023213B</textarea>
             }
 
             if (idx === 2) {
-                if (!isDigitsOnly(code)) return { ok: false, msg: "UPC-A 只能包含数字 (0-9)。" };
+                if (!isDigitsOnly(code)) return { ok: false, msg: "UPC-A 只能包含数字（0-9）。" };
                 if (code.length === 11) return { ok: true, code: code + eanCheckDigit(code), fixed: true };
                 if (code.length === 12) {
                     var exp12 = eanCheckDigit(code.substring(0, 11));
@@ -978,17 +999,17 @@ BJ1023213B</textarea>
                 for (var i39 = 0; i39 < upper.length; i39++) {
                     var c39 = upper.charAt(i39);
                     if (c39 === "*" || valid39.indexOf(c39) < 0) {
-                        return { ok: false, msg: "Code 39 不支持字符 '" + c39 + "'。" };
+                        return { ok: false, msg: "Code 39 不支持字符「" + c39 + "」。" };
                     }
                 }
                 return { ok: true, code: upper, fixed: upper !== code };
             }
 
             if (idx === 5) {
-                if (!isDigitsOnly(code)) return { ok: false, msg: "ITF-14 / 交叉25码只能包含数字 (0-9)。" };
+                if (!isDigitsOnly(code)) return { ok: false, msg: "ITF-14（交叉 25 码）只能包含数字（0-9）。" };
                 if (code.length === 13) return { ok: true, code: code + eanCheckDigit(code), fixed: true };
                 if (code.length % 2 !== 0) {
-                    return { ok: false, msg: "交叉25码必须为偶数位数字（ITF-14 可输入 13 位自动补校验位或 14 位）。" };
+                    return { ok: false, msg: "ITF-14（交叉 25 码）必须为偶数位数字（可输入 13 位自动补校验位，或 14 位）。" };
                 }
                 return { ok: true, code: code, fixed: false };
             }
@@ -1033,8 +1054,8 @@ BJ1023213B</textarea>
             if (box) box.value = res.codes.join("\n");
 
             var hRaw = parseFloat(document.getElementById("eanHeight").value);
-            if (isNaN(hRaw) || hRaw <= 0) {
-                setEanStatus("高度必须大于 0mm。", true);
+            if (isNaN(hRaw) || hRaw < 1 || hRaw > 200) {
+                setEanStatus("高度需在 1–200 mm 之间。", true);
                 return;
             }
 
@@ -1180,11 +1201,17 @@ BJ1023213B</textarea>
             if (after) after();
         }
 
-        // v5.10: 尺寸匹配为「不缩放」时基准无意义 —— 整段置灰、点不动，省得选了没反应
+        // v8.45: 基准同时用于「尺寸匹配」和「吸取属性」—— 两者都没用到时才置灰
+        function swapTakeAnyStyle() {
+            return document.getElementById("takeAppearance").checked ||
+                document.getElementById("takeChar").checked ||
+                document.getElementById("takePara").checked;
+        }
+
         function updateBaseAvailability() {
             var seg = document.getElementById("swapBaseSeg");
             if (!seg) return;
-            var on = readSwapScale() !== "none";
+            var on = readSwapScale() !== "none" || swapTakeAnyStyle();
             seg.className = "seg" + (on ? "" : " is-disabled");
             // 双保险：CEP 里偶发 class 风格没跟上时，行内样式照样把它压灰
             seg.style.opacity = on ? "" : "0.4";
@@ -1233,6 +1260,11 @@ BJ1023213B</textarea>
         bindSwapBounds();
         bindSegGroup(SCALE_SEG, updateBaseAvailability);
         bindSegGroup(BASE_SEG);
+        var TAKE_STYLE_IDS = ["takeAppearance", "takeChar", "takePara"];
+        for (var ts = 0; ts < TAKE_STYLE_IDS.length; ts++) {
+            var takeEl = document.getElementById(TAKE_STYLE_IDS[ts]);
+            if (takeEl) takeEl.onchange = updateBaseAvailability;
+        }
 
         // ===== v5.8: 第五页签「扩展」 =====
         // 破坏性操作 → 两段式：先只读探针数个数，放进确认条；确认后才真扩。
@@ -1244,7 +1276,7 @@ BJ1023213B</textarea>
             var txt = document.getElementById("confirmExpandText");
             if (!bar || !txt) return;
             txt.textContent = "将扩展 " + n + " 个" + (scope === "sel" ? "选中" : "") +
-                "路径：描边宽度会永久消失，不可撤销。";
+                "路径：扩展后描边会变成轮廓，描边宽度不再可调，且不可撤销。";
             bar.className = "confirm-bar";
         }
 
@@ -1341,7 +1373,7 @@ BJ1023213B</textarea>
 
         function maskFatal(r) {
             if (!r) return "执行失败：脚本没有返回结果，请重启 Illustrator 再试。";
-            if (r.fatal === "NO_DOC") return "请先打开文档。";
+            if (r.fatal === "NO_DOC") return "请先打开一个 Illustrator 文档。";
             if (r.fatal === "NO_SELECTION") return "没有选中对象：先在画板上选东西，或把范围切回「整个文档」。";
             return "脚本出错" + (r.msg ? "：" + r.msg : "，请重启 Illustrator 再试。");
         }
@@ -1416,17 +1448,17 @@ BJ1023213B</textarea>
         }
 
         // 范围格显示「选中 N 个」；一个都没选就退回整个文档（原版也是这个做法）
-        function maskScopeLabel() {
+        function maskScopeLabel(allowFallback) {
             var n = maskInfo ? maskInfo.sel : 0;
             var txt = maskEl("maskSelTxt");
-            if (txt) { txt.textContent = n > 0 ? "选中 " + n : "选中对象"; }
-            if (n === 0 && maskEl("maskSel").checked) {
+            if (txt) { txt.textContent = n > 0 ? "选中 " + n + " 个" : "选中对象"; }
+            if (allowFallback && n === 0 && maskEl("maskSel").checked) {
                 maskEl("maskDoc").checked = true;
                 maskSyncScope();
             }
         }
 
-        function maskScan(quiet) {
+        function maskScan(quiet, fromEnter) {
             if (!window.__adobe_cep__) { maskStatus("浏览器预览模式，读不到 Illustrator。", true); return; }
             runZWFunction("clipmask_cleaner.jsx", "ZW_clipMaskScan", {
                 scope: maskScope(), tol: maskTol(), unlock: maskEl("cmcUnlock").checked
@@ -1437,7 +1469,17 @@ BJ1023213B</textarea>
                 onDone: function (text) {
                     var r = maskParse(text);
                     if (!r) { if (!quiet) maskStatus("检测失败：脚本没有返回结果。", true); return; }
-                    if (!r.ok) { maskData = null; maskNums(null); if (!quiet) maskStatus(maskFatal(r), true); return; }
+                    if (typeof r.sel === "number") { maskInfo = { sel: r.sel }; maskScopeLabel(fromEnter); }
+                    if (!r.ok) {
+                        maskData = null; maskNums(null);
+                        if (fromEnter && r.fatal === "NO_SELECTION" && maskEl("maskDoc").checked && !maskEl("maskSel").checked) {
+                            maskSyncScope();
+                            maskScan(false, false);
+                            return;
+                        }
+                        if (!quiet) maskStatus(maskFatal(r), true);
+                        return;
+                    }
                     maskData = r;
                     maskNums(r);
                     if (!quiet) {
@@ -1448,23 +1490,11 @@ BJ1023213B</textarea>
             });
         }
 
-        // 进页面 / 点「重新检测」：先读 info（拿选中数），再检测
+        // 进页面 / 点「重新检测」：一次 scan 就带回选中数，不再先 info 再 scan 两次跨进程调用
         function maskEnter() {
             maskCancelArm();
             if (!window.__adobe_cep__) { maskStatus("浏览器预览模式，读不到 Illustrator。", true); return; }
-            runZWFunction("clipmask_cleaner.jsx", "ZW_clipMaskInfo", {}, {
-                silent: true,
-                statusId: "statusMask",
-                timeout: 30000,
-                onDone: function (text) {
-                    var inf = maskParse(text);
-                    if (!inf || !inf.ok) { maskStatus("读不到文档信息，请重启 Illustrator 再试。", true); return; }
-                    maskInfo = inf;
-                    maskScopeLabel();
-                    if (!inf.hasDoc) { maskData = null; maskNums(null); maskStatus("请先打开文档。", true); return; }
-                    maskScan(false);
-                }
-            });
+            maskScan(false, true);
         }
 
         function maskCancelArm() {
@@ -1574,12 +1604,13 @@ BJ1023213B</textarea>
             maskNums(null);
         }
 
-        // ===== v7.1~v7.5: 第七页签「书本画板」 =====
+        // ===== v7.1~v8.42: 第七页签「书本画板」 =====
         // 脚本 jsx/book_artboard.jsx（ZW_bookArtboardRun）。前端只做三件事：
-        //   1) bookRead()   读并校验输入（封面宽/高、勒口宽、书脊厚度每行一个）；
+        //   1) bookRead()   读并校验输入（封面宽/高、勒口宽、书脊厚度每行一个、新建文档出血）；
         //   2) bookSyncTotals() 按书脊每一行算出总宽，填到输入框右侧只读列；
         //   3) bookRun()    把 spines 拼成一行一个字符串交给 jsx。
         var BOOK_MAX_MM = 5000;
+        var BOOK_MAX_BLEED = 25.4;   // v8.41: Illustrator 文档出血上限 72pt = 25.4mm
         var BOOK_MAX_SPINES = 50;
 
         function bookEl(id) { return document.getElementById(id); }
@@ -1609,7 +1640,8 @@ BJ1023213B</textarea>
             return { vals: vals, bad: bad };
         }
 
-        // 读全部输入：返回 { ok:true, coverW, coverH, flapW, spines: [..] } 或 { ok:false, msg }
+        // 读全部输入：返回 { ok:true, coverW, coverH, flapW, spines: [..], newDoc, bleed }
+        // v8.41: 出血只在勾选「新建文档」时校验；不勾时忽略该输入框（当前文档出血不动）
         function bookRead() {
             var cw = parseFloat(bookEl("bookCoverW").value);
             var ch = parseFloat(bookEl("bookCoverH").value);
@@ -1621,7 +1653,25 @@ BJ1023213B</textarea>
             if (sp.bad > 0) return { ok: false, msg: "书脊厚度里有 " + sp.bad + " 行不是有效数字（要大于 0、不超过 " + BOOK_MAX_MM + "mm）。" };
             if (!sp.vals.length) return { ok: false, msg: "请至少输入一个书脊厚度（每行一个，单位 mm）。" };
             if (sp.vals.length > BOOK_MAX_SPINES) return { ok: false, msg: "书脊厚度最多 " + BOOK_MAX_SPINES + " 行。" };
-            return { ok: true, coverW: cw, coverH: ch, flapW: fw, spines: sp.vals };
+            var newDoc = bookEl("bookNewDoc") ? bookEl("bookNewDoc").checked : false;
+            var bleedMm = 0;
+            if (newDoc) {
+                var rawBleed = bookEl("bookBleed") ? bookEl("bookBleed").value : "";
+                bleedMm = parseFloat(rawBleed);
+                if (isNaN(bleedMm) || bleedMm < 0 || bleedMm > BOOK_MAX_BLEED) {
+                    return { ok: false, msg: "出血要大于等于 0，且不超过 " + BOOK_MAX_BLEED + "mm。" };
+                }
+            }
+            return { ok: true, coverW: cw, coverH: ch, flapW: fw, spines: sp.vals, newDoc: newDoc, bleed: bleedMm };
+        }
+
+        // v8.41/v8.42: 出血输入组只在「新建文档」勾上时显示（同一行右侧贴齐）
+        function bookSyncBleed() {
+            var cb = bookEl("bookNewDoc");
+            var box = bookEl("bookBleedField");
+            if (!cb || !box) return;
+            if (cb.checked) box.classList.remove("pane-off");
+            else box.classList.add("pane-off");
         }
 
         // v7.6: 两侧一起长高 —— 书脊框与总宽列同高：3 行起，最多露 12 行（12×21+8 = 260px），
@@ -1676,6 +1726,7 @@ BJ1023213B</textarea>
             }
             if (box.innerHTML !== html) box.innerHTML = html;
             bookFitHeight(phys.length);
+            bookSyncBleed();
             try { box.scrollTop = ta ? ta.scrollTop : 0; } catch (eScr) { }
             var btn = bookEl("btnBook");
             if (btn) {
@@ -1705,6 +1756,7 @@ BJ1023213B</textarea>
                 spines: r.spines.join("\n"),
                 asGuides: bookEl("bookGuides").checked,
                 newDoc: bookEl("bookNewDoc").checked,
+                bleed: r.bleed,
                 annotate: bookEl("bookNote").checked,
                 baseRect: bookEl("bookBase").checked,
                 basePad: bookPad()
@@ -1718,14 +1770,16 @@ BJ1023213B</textarea>
 
         function bindBookPage() {
             if (!bookEl("btnBook")) return;
-            var ids = ["bookCoverW", "bookCoverH", "bookFlapW", "bookSpines"], i, el;
+            var ids = ["bookCoverW", "bookCoverH", "bookFlapW", "bookSpines", "bookBleed"], i, el;
             for (i = 0; i < ids.length; i++) {
                 el = bookEl(ids[i]);
                 if (!el) continue;
                 el.addEventListener("input", bookSyncTotals);
                 el.addEventListener("change", bookSyncTotals);
             }
+            if (bookEl("bookNewDoc")) bookEl("bookNewDoc").addEventListener("change", bookSyncTotals);
             if (bookEl("bookSpines")) bookEl("bookSpines").addEventListener("scroll", bookSyncTotals);
+            bookSyncBleed();
             bookSyncTotals();
         }
 

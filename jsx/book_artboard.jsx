@@ -30,12 +30,26 @@
     · 出血相关代码全部移除（原先新建文档时尝试往 DocumentPreset 写出血字段，
       实际没生效；现在新建文档只管建文档，出血自行处理）。
     · 文字标注改成「下面 + 左边」的看图式标注，颜色 C100 M0 Y0 K0（青）：
-        - 每个块正下方居中写自己的宽度：勒口宽 / 封面宽（封底、封面各一处）/
+        - 每个块正下方居中写自己的宽度：勒口宽 / 封底宽 / 封面宽 / 书脊宽；
           书脊宽；勒口宽为 0 时不写勒口宽那一行；
         - 画板左侧垂直居中写 封面高（右对齐到画板左边 8mm 处）。
     · 新增开关 baseRect：勾选后每个画板先铺一块与画板一模一样大小的矩形框
       （宽 = 该画板总宽、高 = 封面高，位置与画板重合），填色 C10 M0 Y0 K0，
       放在所有块最下面（先建），不随 asGuides 转参考线。
+
+  v8.41 (2026-12-21)：新建文档时支持写入真实文档出血：
+    · 仅 newDoc === true 时生效，不改当前已打开文档的出血；
+    · panelCfg.bleed 单位 mm（默认 3，四边统一，0~25.4mm，对应 0~72pt）；
+    · 写 DocumentPreset.documentBleedLink = true 与 documentBleedOffset（单位 pt）；
+      v7.3 当时没生效是因为误写成了 documentBleedOffsetRect（不是官方属性名）。
+    · 真正应用依赖 Illustrator CC2018+ 的 DocumentPreset 出血属性与 addDocument；
+      旧版/失败时照常建文档，结果文案里明确提示「出血未设置」。
+
+  v8.43 (2026-12-21)：文字标注改一个字 —— 左侧封底块原来写「封面宽」，改为「封底宽」；
+    右侧封面块仍写「封面宽」（两块宽度相同，只是名称不再重复）。
+
+  v8.44 (2026-12-21)：文案统一 —— 结果文案里「N 处标注」改说「N 处尺寸标注」，
+    「C10 底框」改说「整版底框（C10）」，与面板选项名保持一致。
 
   ⚠ 路径转参考线：PathItem.guides = true 是官方可写属性；转成参考线后不可打印。
     逐块单独创建、不编组 —— 编组里的路径设 guides 在部分版本上不生效。
@@ -49,6 +63,7 @@ function ZW_bookArtboardRun(panelCfg) {
 
     var MM = 72 / 25.4;
     var MAX_MM = 5000;
+    var MAX_BLEED_MM = 25.4;   // v8.41: Illustrator 文档出血上限 72pt
     var MAX_SPINES = 50;
     var MAX_STACK_MM = 5600;   // 画板自上而下叠起来的总高上限（约 Illustrator 画布上限）
     var GAP = 20 * MM;         // 横向间距：当前文档里新画板组距最右画板 20mm
@@ -132,6 +147,19 @@ function ZW_bookArtboardRun(panelCfg) {
 
     var asGuides = panelCfg.asGuides === true;
     var newDoc = panelCfg.newDoc === true;
+    // v8.41: 出血只在新建文档时有意义（默认 3mm，四边统一；0 合法）
+    var bleedMm = 0;
+    var bleedPt = 0;
+    if (newDoc) {
+        var rawBleed = panelCfg.bleed;
+        if (rawBleed === undefined || rawBleed === null || rawBleed === "") rawBleed = 3;
+        bleedMm = readMm(rawBleed, true);
+        if (bleedMm < 0 || bleedMm > MAX_BLEED_MM) {
+            return zwsResult(0, true,
+                "出血不合法：要大于等于 0 且不超过 " + MAX_BLEED_MM + "mm。");
+        }
+        bleedPt = bleedMm * MM;
+    }
     var annotate = panelCfg.annotate === true;
     var baseRect = panelCfg.baseRect === true;
     // v7.8.2: 底框四周外扩 mm（默认 3，0 = 正好同画板）
@@ -179,7 +207,9 @@ function ZW_bookArtboardRun(panelCfg) {
     }
 
     // 新建文档：优先走 DocumentPreset，旧版没有 addDocument 就退回普通新建
-    function buildPresetDoc(w, h) {
+    // v8.41: 预设里写真实文档出血（官方属性名是 documentBleedOffset，单位 pt）
+    var presetBleedSet = false;
+    function buildPresetDoc(w, h, bPt) {
         var preset = null;
         try {
             preset = new DocumentPreset();
@@ -189,6 +219,13 @@ function ZW_bookArtboardRun(panelCfg) {
             try { preset.colorMode = DocumentColorMode.CMYK; } catch (eCM) { }
             try { preset.units = RulerUnits.Millimeters; } catch (eU) { }
             try { preset.numArtboards = 1; } catch (eN) { }
+            try {
+                if (typeof preset.documentBleedOffset !== "undefined") {
+                    preset.documentBleedLink = true;
+                    preset.documentBleedOffset = [bPt, bPt, bPt, bPt];
+                    presetBleedSet = true;
+                }
+            } catch (eBleed) { presetBleedSet = false; }
         } catch (eP) {
             preset = null;
         }
@@ -220,11 +257,14 @@ function ZW_bookArtboardRun(panelCfg) {
     try {
         var doc = null;
         var isNew = false;
+        var bleedApplied = false;
 
         if (newDoc) {
             // 预设先按「最宽画板 × 封面高」建一块，画板位置随后统一重排
-            doc = buildPresetDoc(maxW * MM, H);
-            if (!doc) {
+            doc = buildPresetDoc(maxW * MM, H, bleedPt);
+            if (doc) {
+                bleedApplied = presetBleedSet;
+            } else {
                 try { doc = app.documents.add(DocumentColorSpace.CMYK, maxW * MM, H); } catch (eAdd) { doc = null; }
             }
             if (!doc) throw userErr("新建文档失败：Illustrator 拒绝创建文档。");
@@ -397,7 +437,7 @@ function ZW_bookArtboardRun(panelCfg) {
                 if (flapW > 0) {
                     addNote("勒口宽：" + fmtNum(flapW) + "mm", "center", bLeft + F / 2, noteBottomY);
                 }
-                addNote("封面宽：" + fmtNum(coverW) + "mm", "center", bLeft + F + CW / 2, noteBottomY);
+                addNote("封底宽：" + fmtNum(coverW) + "mm", "center", bLeft + F + CW / 2, noteBottomY);
                 addNote("书脊宽：" + fmtNum(bd.spine) + "mm", "center", bLeft + F + CW + bd.S / 2, noteBottomY);
                 addNote("封面宽：" + fmtNum(coverW) + "mm", "center", bLeft + F + CW + bd.S + CW / 2, noteBottomY);
                 if (flapW > 0) {
@@ -420,8 +460,12 @@ function ZW_bookArtboardRun(panelCfg) {
         } else {
             txt += "（" + boards.length + " 个画板，从上往下：书脊 " + spineListText() + " mm）。";
         }
-        if (annotate && noteCount > 0) txt += " 画板下方和左侧已加 " + noteCount + " 处标注。";
-        if (baseRect && baseCount > 0) txt += " 已加 " + baseCount + " 个 C10 底框。";
+        if (annotate && noteCount > 0) txt += " 已加 " + noteCount + " 处尺寸标注。";
+        if (baseRect && baseCount > 0) txt += " 已加 " + baseCount + " 个整版底框（C10）。";
+        if (isNew && bleedMm > 0) {
+            if (bleedApplied) txt += " 新文档出血已设为 " + fmtNum(bleedMm) + "mm。";
+            else txt += "（当前 Illustrator 不支持新建文档预设出血，出血未设置。）";
+        }
 
         try { app.redraw(); } catch (eRedraw) { }
 
