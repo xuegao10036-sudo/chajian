@@ -729,9 +729,17 @@ function ZW_swapObjectsRun(panelCfg) {
         return obj;
     }
 
-    // 图层内前后顺序互换：借一个临时路径当"占位"，三步把 A、B 对调
+    // 图层内前后顺序互换：借一个临时路径当"占位"，三步把 A、B 对调。
+    // v8.49: 只在同一父容器（图层/组）内互换；跨图层时若直接 move 会把 A 挪进 B 的图层，这里直接跳过。
     function swapOrderInLayer(objA, objB) {
-        var tmpObj = objA.parent.pathItems.add();
+        var pA = null, pB = null;
+        try { pA = objA.parent; pB = objB.parent; } catch (eP) { return; }
+        if (!pA || !pB) return;
+        var sameP = (pA === pB);
+        try { if (pA.uuid && pB.uuid) sameP = (pA.uuid === pB.uuid); } catch (eU) { }
+        if (!sameP) return;
+        try { if (pA.locked === true || pA.hidden === true) return; } catch (eL) { }
+        var tmpObj = pA.pathItems.add();
         tmpObj.move(objA, ElementPlacement.PLACEBEFORE);
         objA.move(objB, ElementPlacement.PLACEBEFORE);
         objB.move(tmpObj, ElementPlacement.PLACEBEFORE);

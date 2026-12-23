@@ -213,11 +213,6 @@
             'return e.f(' + toScriptObject(args || {}) + ');})()';
     }
 
-    window.runZWScript = function (filename, options) {
-        options = options || {};
-        callJsx('$.evalFile("' + escapePath(jsxFullPath(filename)) + '")', options);
-    };
-
     window.runZWFunction = function (filename, functionName, args, options) {
         options = options || {};
         callJsx(jsxCallExpr(filename, functionName, args), options);

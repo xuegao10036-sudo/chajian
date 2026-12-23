@@ -65,7 +65,7 @@ echo.
 echo [3/3] Done.
 echo.
 echo   NEXT : restart Adobe Illustrator
-echo          Menu: Window -^> Extensions -^> the panel named Plugin (see CSXS\manifest.xml)
+echo          Menu: Window -^> Extensions -^> the Chajian panel (menu label is Chinese in CSXS\manifest.xml)
 echo.
 
 if not defined FAIL echo All done. You can close this window.
@@ -74,7 +74,7 @@ if defined FAIL echo -----------------------------------------------------------
 if defined FAIL echo   TROUBLESHOOTING
 if defined FAIL echo   1. Extract the ZIP first, then run this file from the
 if defined FAIL echo      extracted folder. Do NOT run it from inside the ZIP.
-if defined FAIL echo   2. Avoid Chinese characters or spaces in the folder path.
+if defined FAIL echo   2. Check folder permissions (run as administrator if needed).
 if defined FAIL echo      Example: put the folder in D:\chajian first.
 if defined FAIL echo   3. If this file is blocked: right-click it, Properties,
 if defined FAIL echo      tick "Unblock" at the bottom, OK, then run again.

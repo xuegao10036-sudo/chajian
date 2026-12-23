@@ -7,7 +7,7 @@
  *              is kept as-is on purpose; only these things changed:
  *   Renamed  : CMR -> ZWCM, so it never collides with the standalone ClipMaskCleaner
  *              extension when both are installed (both files declare a global otherwise).
- *   Added    : ZW_clipMaskInfo / ZW_clipMaskScan / ZW_clipMaskRun -- the panel calls these
+ *   Added    : ZW_clipMaskScan / ZW_clipMaskRun -- the panel calls these two entry points
  *              with ONE argument object (built by js/runner.js) and gets a JSON string back,
  *              the same convention as ZW_barcodeEanRun and friends.
  *   Fixed    : (1) IGNORE_LOCK was left set when scan() bailed out early (no document /
@@ -19,7 +19,6 @@
  *              the layer-mask handling and the pure-ASCII / ES3 constraint.
  *
  * Internal API (the IIFE below):
- *   ZWCM.info()  -> { hasDoc, docName, sel, items }  (read-only, cheap)
  *   ZWCM.scan(scope, tol, unlock)   unlock optional (default true): same skip rule as run()
  *   ZWCM.run(scope, mode, deleteMask, ungroup, unlock, cleanEmpty, bigFrames, oversized, tol, keepNamed)
  *     keepNamed (v1.2.1, optional): never ungroup groups that have a name in the Layers panel
@@ -1132,22 +1131,7 @@ var ZWCM = (function () {
 
     function ping() { return toJSON({ ok: true, version: app.version }); }
 
-    /* cheap status for the panel: active document name and selection size (read-only) */
-    function info() {
-        var r = { ok: true, hasDoc: false, docName: '', sel: 0, items: 0 }, doc;
-        try {
-            doc = getDoc();
-            if (doc) {
-                r.hasDoc = true;
-                r.docName = doc.name;
-                r.sel = selectionArray(doc).length;
-                r.items = doc.pageItems.length;
-            }
-        } catch (e) { r.ok = false; r.msg = errMsg(e); }
-        return toJSON(r);
-    }
-
-    return { run: run, scan: scan, ping: ping, info: info };
+    return { run: run, scan: scan, ping: ping };
 }());
 
 /* ------------------------------------------------------------------ */
@@ -1163,10 +1147,6 @@ function ZW_clipMaskErr(e) {
     try { s = String(e && e.message ? e.message : e); } catch (x) {}
     s = s.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\r/g, ' ').replace(/\n/g, ' ');
     return '{"ok":false,"fatal":"FATAL","msg":"' + s + '"}';
-}
-
-function ZW_clipMaskInfo(p) {
-    try { return ZWCM.info(); } catch (e) { return ZW_clipMaskErr(e); }
 }
 
 function ZW_clipMaskScan(p) {

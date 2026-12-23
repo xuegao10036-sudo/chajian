@@ -1,6 +1,6 @@
 # 插件（chajian）
 
-Illustrator 面板，七个功能：物流码、条码、整理图片、换位置、扩展、剪切蒙版、书本画板。当前版本 8.48.0。
+Illustrator 面板，七个功能：物流码、条码、整理图片、换位置、扩展、剪切蒙版、书本画板。当前版本 8.49.0。
 
 ## 安装
 
@@ -96,14 +96,23 @@ Illustrator 面板，七个功能：物流码、条码、整理图片、换位�
 - `js/runner.js` 缓存已加载的 JSX 函数：同一轮面板里只 `evalFile` 一次；按面板加载戳 + JSX 文件 mtime 判断，改完 jsx 文件下一次点击会自动重载，点左下角刷新也会重载。
 - 剪切蒙版扫描：进入本页一次 `scan` 就带回选中数和检测结果（原为先 `info` 再 `scan` 两次跨进程调用）；蒙版形状的多边形只 flatten 一次并复用于「多余外框」与「画板大小外框」两次判断；无填色外框先检查是否 4 个锚点；同一容器的同级边界只计算一次，去掉逐个候选的 O(n²) 重算。
 
+## v8.49 修复与性能
+
+- 条码：UPC-A 首尾数据条改回标准高度（只保护条加长）；字体查找改为单次遍历读入内存缓存（字体总数变化自动重建），不再 27 轮跨进程扫字体表。
+- 物流码：字体窄扫同样改单次内存匹配；黑条合并到一个复合路径（不支持复合路径的环境自动回退逐条绘制）；成功状态行只报结果与异常跳过项，超长提示修正为 80mm 标签。
+- 书本画板：新建文档从 startupPresetsList 取真实预设名传给 addDocument(名称, 预设)；当前文档加画板前预检画布边界，失败回滚已建画板；结果文案区分「几个画板」与「每版几块色块」。
+- 扩展：固定动作组名 zwExpandPanel 并先清残留再加载，去掉参数写反的卸载调用；二次确认执行前核对目标快照，选区中途变了会拦截并提示重新统计。
+- 换位置：「图层顺序」只在同一图层/组内互换，跨图层不再把对象挪到对方图层。
+- 其他：manifest 去掉未使用的 --enable-nodejs / --mixed-context；剪切蒙版与 runner 去掉已无调用的 info 入口和 runZWScript；清理死 CSS，9 宫格补悬停提示与焦点圈，辅助注释文字提亮。
+
 ## 来源与授权
 
-「剪切蒙版」页的算法移植自 **ClipMaskCleaner v1.3.2**（作者 Qiaoke LU；原包只有一份 README.txt，没有授权声明）。这里只搬了算法（jsx），界面按本面板重画，入口改成 `ZW_clipMaskInfo` / `ZW_clipMaskScan` / `ZW_clipMaskRun`，另外修了原版两处问题：`IGNORE_LOCK` 在早退分支未复位、跑完无条件清空用户选区。
+「剪切蒙版」页的算法移植自 **ClipMaskCleaner v1.3.2**（作者 Qiaoke LU；原包只有一份 README.txt，没有授权声明）。这里只搬了算法（jsx），界面按本面板重画，入口为 `ZW_clipMaskScan` / `ZW_clipMaskRun`，另外修了原版两处问题：`IGNORE_LOCK` 在早退分支未复位、跑完无条件清空用户选区。
 
 自己用没问题。若要把本仓库里的这份代码再对外分发，先跟作者确认一下比较稳妥。
 
 ## 注意
 
-- 条码数字只认两个字体：`FZHTJW--GB1-0`（方正黑体简体）、`FZHTK--GBK1-0`（方正黑体_GBK）。两个都没有就不生成，不会用其他字体替代。
+- 物流码数字只认两个字体：`FZHTJW--GB1-0`（方正黑体简体）、`FZHTK--GBK1-0`（方正黑体_GBK），都没有就不生成；条码页按 OCR-B → Liberation Sans / Arimo / Arial / Helvetica 档位查找，全落空也不生成。
 - 装完必须重启 Illustrator 才能看到「插件」。
 - 改 `CSXS/manifest.xml` 时注意：`<ExtensionManifest Version="7.0">` 是 CEP 清单格式版本（只认 `4.0/5.0/6.0/7.0`），**不要**改成插件版本号（写成 `7.2` 会让 CEP 报 Unsupported Manifest version，整个插件直接不加载）。插件版本只改 `ExtensionBundleVersion` 和 `<Extension Version>`。

@@ -33,7 +33,7 @@
             <button class="tab-set tab-refresh" id="btnReload" type="button" title="刷新面板（更新插件后点这里，不用重启 Illustrator）" aria-label="刷新面板" onclick="reloadPanel()"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M17.65 6.35A7.95 7.95 0 0 0 12 4a8 8 0 1 0 7.75 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" fill="currentColor" stroke="currentColor" stroke-width="0.8" stroke-linejoin="round"/></svg></button>
             <!-- v6.1: 设置按钮挂在版本号上面（参考印前检查的齿轮位置） -->
             <button class="tab-set" id="btnSet" type="button" title="设置" aria-label="设置" onclick="openSettings()"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M19.14 12.94a7.07 7.07 0 0 0 .06-.94 7.07 7.07 0 0 0-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.03 7.03 0 0 0-1.63-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.59.24-1.13.56-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.72 8.84a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.62-.06.94s.02.63.06.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.3.6.22l2.39-.96c.5.38 1.04.7 1.63.94l.36 2.54c.04.24.25.42.5.42h3.84c.25 0 .46-.18.5-.42l.36-2.54c.59-.24 1.13-.56 1.63-.94l2.39.96c.22.08.47 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z" fill="currentColor"/></svg></button>
-            <span class="ver">v8.48</span>
+            <span class="ver">v8.49</span>
         </aside>
 
         <div class="panes">
@@ -130,23 +130,23 @@ BJ1023213B</textarea>
             <label class="block-label">参考点</label>
             <div class="ref-row">
             <div class="refgrid" id="swapRefGrid">
-                <label class="ref-cell" id="refCell0">
+                <label class="ref-cell" id="refCell0" title="左上">
                     <input type="radio" name="swapRef" id="swapRef0"><span class="ref-dot"></span></label>
-                <label class="ref-cell" id="refCell1">
+                <label class="ref-cell" id="refCell1" title="上">
                     <input type="radio" name="swapRef" id="swapRef1"><span class="ref-dot"></span></label>
-                <label class="ref-cell" id="refCell2">
+                <label class="ref-cell" id="refCell2" title="右上">
                     <input type="radio" name="swapRef" id="swapRef2"><span class="ref-dot"></span></label>
-                <label class="ref-cell" id="refCell3">
+                <label class="ref-cell" id="refCell3" title="左">
                     <input type="radio" name="swapRef" id="swapRef3"><span class="ref-dot"></span></label>
-                <label class="ref-cell is-on" id="refCell4">
+                <label class="ref-cell is-on" id="refCell4" title="居中">
                     <input type="radio" name="swapRef" id="swapRef4" checked><span class="ref-dot"></span></label>
-                <label class="ref-cell" id="refCell5">
+                <label class="ref-cell" id="refCell5" title="右">
                     <input type="radio" name="swapRef" id="swapRef5"><span class="ref-dot"></span></label>
-                <label class="ref-cell" id="refCell6">
+                <label class="ref-cell" id="refCell6" title="左下">
                     <input type="radio" name="swapRef" id="swapRef6"><span class="ref-dot"></span></label>
-                <label class="ref-cell" id="refCell7">
+                <label class="ref-cell" id="refCell7" title="下">
                     <input type="radio" name="swapRef" id="swapRef7"><span class="ref-dot"></span></label>
-                <label class="ref-cell" id="refCell8">
+                <label class="ref-cell" id="refCell8" title="右下">
                     <input type="radio" name="swapRef" id="swapRef8"><span class="ref-dot"></span></label>
             </div>
                 <span class="ref-name" id="swapRefName">居中</span>
@@ -1325,7 +1325,8 @@ BJ1023213B</textarea>
             var isSel = scope === "sel";
             runZWFunction("expand_paths_panel.jsx", "ZW_expandPathsRun", {
                 scope: scope,
-                dryRun: false
+                dryRun: false,
+                confirm: true
             }, {
                 button: document.getElementById(isSel ? "btnExpandSel" : "btnExpandAll"),
                 statusId: "statusExpand",
@@ -1337,8 +1338,7 @@ BJ1023213B</textarea>
         }
 
         // ===== v7.0: 第六页签「剪切蒙版」 =====
-        // 算法在 jsx/clipmask_cleaner.jsx（移植 ClipMaskCleaner v1.3.2，作者 Qiaoke LU）。三个入口：
-        //   ZW_clipMaskInfo(p) → { hasDoc, docName, sel, items }   只读、很轻
+        // 算法在 jsx/clipmask_cleaner.jsx（移植 ClipMaskCleaner v1.3.2，作者 Qiaoke LU）。两个入口：
         //   ZW_clipMaskScan(p) → 检测数字（只读，不动对象）
         //   ZW_clipMaskRun(p)  → 真处理
         // 全部回 JSON，所以调 runner 时带 silent:true —— 状态行和数字块都由本页自己画。

@@ -21,13 +21,17 @@
       文字与位图不参与（文字走转曲）。
 */
 
+// v8.49: 缓存 dryRun 时的目标快照，confirm:true 执行前核对选区未变化（防确认中途改选对象扩错目标）
+var __ZW_EXP_CONFIRM = null;
+
 function ZW_expandPathsRun(panelCfg) {
     panelCfg = panelCfg || {};
     var scope = panelCfg.scope === "sel" ? "sel" : (panelCfg.scope === "both" ? "both" : "all");
     var dryRun = panelCfg.dryRun === true;
 
     var ACT_NAME = "zwExpFS";
-    var SET_PREFIX = "zwExp";
+    // v8.49: 固定动作组名（原来每次带时间戳新建组名，卸载失败就会在动作面板残留一堆组）
+    var SET_NAME = "zwExpandPanel";
 
     function zwsResult(count, isError, text) {
         return "ZW1|" + count + "|" + (isError ? 1 : 0) + "|" + text;
@@ -63,6 +67,7 @@ function ZW_expandPathsRun(panelCfg) {
                     ? "选中的对象里没有可扩展的路径（文字请先转曲，位图不参与扩展）。"
                     : "文档里没有可扩展的路径（可能全部被锁定或隐藏）。");
             }
+            try { __ZW_EXP_CONFIRM = { scope: scope, snap: snapshotOf(tList) }; } catch (eCf) { __ZW_EXP_CONFIRM = null; }
             return zwsResult(tList.length, false,
                 (scope === "sel" ? "选中可扩展 " : "全部可扩展 ") + tList.length + " 个路径"
                 + (t.skip ? "（跳过 " + t.skip + " 个：锁定/隐藏/参考线/蒙版/非路径）" : "")
@@ -73,6 +78,16 @@ function ZW_expandPathsRun(panelCfg) {
             return zwsResult(0, true, (scope === "sel")
                 ? "选中的对象里没有可扩展的路径（文字请先转曲，位图不参与扩展）。"
                 : "文档里没有可扩展的路径（可能全部被锁定或隐藏）。");
+        }
+
+        if (panelCfg.confirm === true) {
+            var snap = __ZW_EXP_CONFIRM;
+            __ZW_EXP_CONFIRM = null;
+            if (!snap || snap.scope !== scope || !sameSnapshot(tList, snap.snap)) {
+                return zwsResult(0, true, scope === "sel"
+                    ? "确认前选区已变化，本次未扩展。请重新点「扩展选中」统计确认。"
+                    : "确认后文档对象已变化，本次未扩展。请重新点「扩展全部」统计确认。");
+            }
         }
 
         var beforeP = 0, beforeC = 0;
@@ -88,13 +103,15 @@ function ZW_expandPathsRun(panelCfg) {
                 + String(eSelSet && eSelSet.message ? eSelSet.message : eSelSet) + "。");
         }
 
+        tmpSet = SET_NAME;
         var stamp = new Date().getTime();
-        tmpSet = SET_PREFIX + stamp;
         try { uiSaved = app.userInteractionLevel; } catch (eUi) { uiSaved = null; }
         try { app.userInteractionLevel = UserInteractionLevel.DONTDISPLAYALERTS; } catch (eUi2) { }
 
         var actErr = "";
         try {
+            // 先清同名残留组（上次中途异常退出时可能有），再加载，保证不会越攒越多
+            try { app.unloadAction(tmpSet, ""); } catch (ePreU) { }
             tmpFile = new File(Folder.temp.fsName + "/zw_expand_" + stamp + ".aia");
             tmpFile.encoding = "UTF-8";
             if (!tmpFile.open("w")) throw new Error("临时动作文件写不进去：" + tmpFile.fsName);
@@ -131,10 +148,9 @@ function ZW_expandPathsRun(panelCfg) {
         return zwsResult(0, true, "扩展失败："
             + String(err && err.message ? err.message : err) + "。");
     } finally {
-        // v8.4: dryRun / 前置失败早退时 tmpSet 还是空串，不再多余调用 unloadAction
+        // v8.4/v8.49: dryRun / 前置失败早退时 tmpSet 还是空串；固定组名只卸载一次，不残留垃圾组
         if (tmpSet) {
             try { app.unloadAction(tmpSet, ""); } catch (eU1) { }
-            try { app.unloadAction(ACT_NAME, tmpSet); } catch (eU2) { }
         }
         try { if (tmpFile && tmpFile.exists) tmpFile.remove(); } catch (eRm) { }
         try { if (uiSaved !== null) app.userInteractionLevel = uiSaved; } catch (eUi3) { }
@@ -143,6 +159,28 @@ function ZW_expandPathsRun(panelCfg) {
     // =====================================================
     // 收集可扩展目标
     // =====================================================
+    function snapshotOf(list) {
+        var ids = [], hasAll = true;
+        for (var i = 0; i < list.length; i++) {
+            var u = "";
+            try { if (list[i] && list[i].uuid) u = String(list[i].uuid); } catch (eU) { u = ""; }
+            if (!u) hasAll = false;
+            ids.push(u);
+        }
+        return { ids: hasAll ? ids.join("|") : "", refs: list.slice(0) };
+    }
+
+    function sameSnapshot(list, snap) {
+        if (!list || !snap || !snap.refs || list.length !== snap.refs.length) return false;
+        if (snap.ids) {
+            return snapshotOf(list).ids === snap.ids;
+        }
+        for (var i = 0; i < list.length; i++) {
+            if (list[i] !== snap.refs[i]) return false;
+        }
+        return true;
+    }
+
     function hasTarget(list, it) {
         for (var hi = 0; hi < list.length; hi++) {
             if (list[hi] === it) return true;

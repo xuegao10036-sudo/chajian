@@ -4,7 +4,7 @@
      插件版本看 ExtensionBundleVersion / 下面 Extension 的 Version。2026-12-15 hotfix。 -->
 <ExtensionManifest Version="7.0"
     ExtensionBundleId="chajian"
-    ExtensionBundleVersion="8.48.0"
+    ExtensionBundleVersion="8.49.0"
     ExtensionBundleName="chajian"
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
 
@@ -122,9 +122,12 @@
          2026-12-22 (v8.48): 性能优化 —— runner.js 按面板加载戳 + JSX 文件 mtime 缓存已求值函数,
          避免每次点击重复 evalFile 重读脚本; 剪切蒙版进场一次 scan 带回选中数(不再 info+scan 两次调用),
          扫描缓存蒙版多边形(只 flatten 一次)、无填色矩形先查 4 个锚点(4 点才细算), 并缓存同级边界
-         避免候选对象逐个 O(n) 重算。 -->
+         避免候选对象逐个 O(n) 重算。
+2026-12-23 (v8.49): 修 UPC-A 数据条误画成保护条高度; 条码字体查找改单次遍历内存缓存;
+         书本画板预设名取真实列表+越界预检与失败回滚; 扩展固定动作组名+确认前核对选区;
+         换位置图层顺序仅同层互换; 物流码黑条合并复合路径; 去无用 nodejs 参数与死代码, 细节文案清理。 -->
     <ExtensionList>
-        <Extension Id="chajian.combo" Version="8.48.0" />
+        <Extension Id="chajian.combo" Version="8.49.0" />
     </ExtensionList>
 
     <ExecutionEnvironment>
@@ -145,8 +148,6 @@
                 <Resources>
                     <MainPath>./panels/panel.html</MainPath>
                     <CEFCommandLine>
-                        <Parameter>--enable-nodejs</Parameter>
-                        <Parameter>--mixed-context</Parameter>
                         <Parameter>--allow-file-access-from-files</Parameter>
                     </CEFCommandLine>
                 </Resources>

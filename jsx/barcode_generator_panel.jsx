@@ -1,4 +1,7 @@
 ﻿#target illustrator
+// v8.49: 物流码字体名内存表缓存（仅字体总数变化时重建）
+var __ZW_LOG_FONT_TABLE = { total: -1, items: null };
+
 function ZW_barcodeGeneratorRun(panelCfg) {
     panelCfg = panelCfg || {};
 
@@ -80,7 +83,7 @@ function ZW_barcodeGeneratorRun(panelCfg) {
             continue;
         }
 
-        // v6.6: 太长的码在 60mm 标签里密度不够，扫不出来。以前照样生成(印出来是废码)，
+        // v6.6: 太长的码在 80mm 标签里密度不够，扫不出来。以前照样生成(印出来是废码)，
         // 现在单独拦下并说明需要多少毫米，其余行照常生成。
         if (code.length > MAX_CODE_LEN) {
             longLines.push({ line: i + 1, code: code, len: code.length });
@@ -192,13 +195,8 @@ function ZW_barcodeGeneratorRun(panelCfg) {
     for (var lc = 0; lc < codeList.length; lc++) {
         if (codeList[lc].length > maxCodeLen) maxCodeLen = codeList[lc].length;
     }
-    var minCodeLen = maxCodeLen;
-    for (var ls = 0; ls < codeList.length; ls++) {
-        if (codeList[ls].length < minCodeLen) minCodeLen = codeList[ls].length;
-    }
     // 本批最宽的那条决定整体左边界 —— 宽度不一样时靠左对齐，不然参差的左边缘很难看
     var maxLabelMm = labelWidthFor(maxCodeLen);
-    var maxBarMm = maxLabelMm - BAR_PADDING_MM;
 
     var labelHmm = 11;
 
@@ -295,19 +293,31 @@ function ZW_barcodeGeneratorRun(panelCfg) {
         }
 
         // ② 窄扫描: 只认 FZHTJW / FZHTK 两个族, 按上面 FONT_PREFIXES 的顺序优先
-        var total = 0;
-        try { total = app.textFonts.length; } catch (eLen) { return null; }
+        // v8.49: 全机字体只读一遍名字进内存表，不再按前缀 × 字体总数反复跨进程取值
+        var total = 0, fonts = null;
+        try { fonts = app.textFonts; total = fonts.length; } catch (eLen) { return null; }
         if (!total || total < 1) return null;
         fontScan.total = total;
 
+        var table = __ZW_LOG_FONT_TABLE;
+        if (!table.items || table.total !== total) {
+            var items = [], j;
+            for (j = 0; j < total; j++) {
+                f = null;
+                try { f = fonts[j]; } catch (e1) { f = null; }
+                if (!f) continue;
+                items.push({ font: f, upper: fontNameOf(f).toUpperCase() });
+            }
+            table.items = items;
+            table.total = total;
+        }
+        var rows = table.items, nRows = rows.length;
+
         for (var t = 0; t < FONT_PREFIXES.length; t++) {
             var prefix = FONT_PREFIXES[t];
-            for (i = 0; i < total; i++) {
-                f = null;
-                try { f = app.textFonts[i]; } catch (e1) { continue; }
-                if (!f) continue;
-                if (fontNameOf(f).toUpperCase().indexOf(prefix) !== 0) continue;
-                return f;
+            for (i = 0; i < nRows; i++) {
+                if (rows[i].upper.indexOf(prefix) !== 0) continue;
+                return rows[i].font;
             }
         }
 
@@ -316,7 +326,6 @@ function ZW_barcodeGeneratorRun(panelCfg) {
 
     var barcodeFont = findFont();
     var fontMissing = !barcodeFont;
-    var fontName = barcodeFont ? fontNameOf(barcodeFont) : "";
 
     // v3.3: 两个指定字体都没有 ⇒ 不生成, 而不是偷偷换成别的字体
     if (fontMissing) {
@@ -399,31 +408,62 @@ function ZW_barcodeGeneratorRun(panelCfg) {
         }
 
         // -----------------------------
-        // 条码
+        // 条码（v8.49: 所有黑条合并到一个复合路径，不再每根黑条建一个独立路径组）
         // -----------------------------
-        var barGroup = group.groupItems.add();
         var x = startX + barOffsetX;
         var blackBar = true;
         var barTopY = startY - barTopMargin - contentShiftY;
+        var cpBars = null;
+        try { if (group.compoundPathItems) cpBars = group.compoundPathItems.add(); } catch (eCp) { cpBars = null; }
 
-        for (var k = 0; k < modules.length; k++) {
-            var w = modules[k] * moduleW;
-
-            if (blackBar) {
-                var rectBar = barGroup.pathItems.rectangle(
-                    barTopY,
-                    x,
-                    w,
-                    barH
-                );
-
-                rectBar.filled = true;
-                rectBar.stroked = false;
-                rectBar.fillColor = black;
+        var barsDrawn = false;
+        if (cpBars) {
+            try {
+                var cpX = x;
+                var cpBlack = true;
+                for (var k = 0; k < modules.length; k++) {
+                    var cw = modules[k] * moduleW;
+                    if (cpBlack) {
+                        var sp = cpBars.pathItems.add();
+                        sp.setEntirePath([
+                            [cpX, barTopY],
+                            [cpX + cw, barTopY],
+                            [cpX + cw, barTopY - barH],
+                            [cpX, barTopY - barH]
+                        ]);
+                    }
+                    cpX += cw;
+                    cpBlack = !cpBlack;
+                }
+                cpBars.filled = true;
+                cpBars.stroked = false;
+                cpBars.fillColor = black;
+                barsDrawn = true;
+            } catch (eBarCp) { barsDrawn = false; }
+            if (!barsDrawn) {
+                try { cpBars.remove(); } catch (eCpR) {}
+                cpBars = null;
             }
-
-            x += w;
-            blackBar = !blackBar;
+        }
+        if (!barsDrawn) {
+            var barGroup = group.groupItems.add();
+            x = startX + barOffsetX;
+            for (var k2 = 0; k2 < modules.length; k2++) {
+                var w2 = modules[k2] * moduleW;
+                if (blackBar) {
+                    var rectBar = barGroup.pathItems.rectangle(
+                        barTopY,
+                        x,
+                        w2,
+                        barH
+                    );
+                    rectBar.filled = true;
+                    rectBar.stroked = false;
+                    rectBar.fillColor = black;
+                }
+                x += w2;
+                blackBar = !blackBar;
+            }
         }
 
         // -----------------------------
@@ -507,18 +547,8 @@ function ZW_barcodeGeneratorRun(panelCfg) {
 
     // 2026-09-11: 回传执行结果——旧版此处没有返回值,前端拿不到任何信息,
     // 只能一律显示"完成",失败也看不出来。现已把生成数与跳过的非法行一并回传。
+    // v8.49: 正常生成只回简洁结果（不再每次附标签宽度/单模块/字体长串参数），异常才逐项提示
     var tail = "";
-    // v6.7: 报本批的宽度区间（每条码宽度不同，只报最长那条的准数）
-    // 注意顺序：runtime 按 " 字体 " 切行，尺寸说明必须排在字体之前，才能留在状态行首行。
-    if (maxCodeLen > 0) {
-        var modMm = maxBarMm / (11 * maxCodeLen + 35);
-        tail += " 标签宽 " + labelWidthFor(minCodeLen) + "–" + maxLabelMm + " mm（按各条位数算）、最长 "
-            + maxCodeLen + " 位那条用 " + maxLabelMm + " mm、单模块 " + modMm.toFixed(3) + " mm。";
-    }
-    // v3.3: 字体缺失已在开头直接 return(不生成), 这里只回显实际用的字体名
-    if (fontName) {
-        tail += " 字体 " + fontName + "。";
-    }
     if (fontNotApplied > 0) {
         // v3.2: 字体"赋上了但没生效"(回读名字不一致) —— 这是衬线体事故的真正入口, 必须报
         tail += " " + fontNotApplied + " 个条码的字体未生效（仍可能是默认字体），请检查该字体是否已正确安装。";
@@ -533,7 +563,7 @@ function ZW_barcodeGeneratorRun(panelCfg) {
         tail += " 跳过 " + badLines.length + " 行（含非法字符，仅支持半角字符）：" + badLinesText(badLines) + "。";
     }
     if (longLines.length > 0) {
-        tail += " 跳过 " + longLines.length + " 行（超 " + MAX_CODE_LEN + " 位，60 mm 标签内扫不出来）：" + longLinesText(longLines) + "。";
+        tail += " 跳过 " + longLines.length + " 行（超 " + MAX_CODE_LEN + " 位，" + MAX_LABEL_MM + "mm 标签内扫不出来）：" + longLinesText(longLines) + "。";
     }
 
     return zwsResult(codeList.length, false, "已生成 " + codeList.length + " 个条码。" + tail);

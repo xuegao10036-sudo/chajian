@@ -66,6 +66,7 @@ function ZW_bookArtboardRun(panelCfg) {
     var MAX_BLEED_MM = 25.4;   // v8.41: Illustrator 文档出血上限 72pt
     var MAX_SPINES = 50;
     var MAX_STACK_MM = 5600;   // 画板自上而下叠起来的总高上限（约 Illustrator 画布上限）
+    var CANVAS_EDGE_PT = 16000; // Illustrator 画布坐标硬上限约 ±16384pt，留余量
     var GAP = 20 * MM;         // 横向间距：当前文档里新画板组距最右画板 20mm
     var GAP_V = 40 * MM;       // 上下间距：画板从上往下叠放时相邻两块之间 40mm（v7.4）
     var NOTE_GAP = 8 * MM;     // 底部标注距画板底边
@@ -209,8 +210,28 @@ function ZW_bookArtboardRun(panelCfg) {
     // 新建文档：优先走 DocumentPreset，旧版没有 addDocument 就退回普通新建
     // v8.41: 预设里写真实文档出血（官方属性名是 documentBleedOffset，单位 pt）
     var presetBleedSet = false;
+    // v8.49: addDocument 第一个参数要传字符串预设名（官方签名 addDocument(startupPreset, presetSettings)），
+    //   从 app.startupPresetsList 里找真实的「打印 / Print」预设名（兼容中文版 AI），不再硬编码只传 "Print"。
+    function startupPresetName() {
+        var list = null;
+        try { list = app.startupPresetsList; } catch (eSP) { list = null; }
+        if (list && list.length) {
+            var i, nm, first = "";
+            for (i = 0; i < list.length; i++) {
+                nm = "";
+                try { nm = String(list[i] || ""); } catch (eI) { nm = ""; }
+                if (!nm) continue;
+                if (!first) first = nm;
+                if (nm === "Print" || nm.indexOf("打印") !== -1) return nm;
+            }
+            if (first) return first;
+        }
+        return "Print";
+    }
+
     function buildPresetDoc(w, h, bPt) {
         var preset = null;
+        presetBleedSet = false;
         try {
             preset = new DocumentPreset();
             try { preset.title = "书本画板"; } catch (eT) { }
@@ -230,22 +251,18 @@ function ZW_bookArtboardRun(panelCfg) {
             preset = null;
         }
         if (!preset) return null;
-        try {
-            if (typeof app.documents.addDocument === "function") {
-                return app.documents.addDocument(preset);
-            }
-        } catch (eAD) { }
-        try {
-            if (typeof app.documents.addDocument === "function") {
-                return app.documents.addDocument("Print", preset);
-            }
-        } catch (eAD2) { }
+        if (typeof app.documents.addDocument === "function") {
+            try { return app.documents.addDocument(startupPresetName(), preset); } catch (eAD) { }
+            try { return app.documents.addDocument("Print", preset); } catch (eAD1) { }
+            try { return app.documents.addDocument(preset); } catch (eAD2) { }
+        }
         return null;
     }
 
     var madeCount = 0;
     var noteCount = 0;
     var baseCount = 0;
+    var addedAbs = [];   // 本次新增的画板引用：失败时回滚删除，不留在画布上
 
     var oldCoord = null, coordSet = false;
     try {
@@ -285,6 +302,7 @@ function ZW_bookArtboardRun(panelCfg) {
             for (var ai = 1; ai < boards.length; ai++) {
                 var topI = totalStack - ai * (H + gapV);
                 var abI = doc.artboards.add([0, topI, boards[ai].W, topI - H]);
+                addedAbs.push(abI);
                 try { abI.name = artName(boards[ai], ai); } catch (eAbN2) { }
             }
             try { doc.artboards.setActiveArtboardIndex(0); } catch (eAsa) { }
@@ -304,10 +322,29 @@ function ZW_bookArtboardRun(panelCfg) {
             var activeTop = doc.artboards[activeIdx].artboardRect[1];
             left = maxRight + (annotate ? NOTE_SIDE_MM * MM : GAP);
             stackTop = activeTop;
+
+            // v8.49: 先校验横向与纵向是否超出画布坐标上限，避免加到一半才失败留下半截画板
+            var maxBW = boards[0].W;
+            for (i = 1; i < boards.length; i++) {
+                if (boards[i].W > maxBW) maxBW = boards[i].W;
+            }
+            var needSpan = (boards.length - 1) * (H + gapV) + H + (baseRect ? BP : 0);
+            var canDownPt = stackTop + CANVAS_EDGE_PT - H;
+            var maxFit = Math.floor(canDownPt / (H + gapV)) + 1;
+            if (maxFit < 0) maxFit = 0;
+            if (left + maxBW > CANVAS_EDGE_PT) {
+                throw userErr("当前文档最右侧画布空间不够放新画板组（超出 Illustrator 画布边界）。请勾选「新建文档」，或把现有画板往画布中心挪一些。");
+            }
+            if (stackTop - needSpan < -CANVAS_EDGE_PT || stackTop > CANVAS_EDGE_PT) {
+                throw userErr("从当前画板顶部往下排，画布剩余高度不够放 " + boards.length + " 个画板（这里最多约能放 "
+                    + maxFit + " 个）。请减少书脊行数分批生成，或勾选「新建文档」。");
+            }
+
             var firstNewIdx = doc.artboards.length;
             for (var aj = 0; aj < boards.length; aj++) {
                 var topJ = stackTop - aj * (H + gapV);
                 var abJ = doc.artboards.add([left, topJ, left + boards[aj].W, topJ - H]);
+                addedAbs.push(abJ);
                 try { abJ.name = artName(boards[aj], aj); } catch (eAbM) { }
             }
             try { doc.artboards.setActiveArtboardIndex(firstNewIdx); } catch (eAsa2) { }
@@ -453,13 +490,10 @@ function ZW_bookArtboardRun(panelCfg) {
         }
 
         var txt = asGuides
-            ? ("已生成 " + madeCount + " 条参考线")
-            : ("已生成 " + madeCount + " 块书本画板");
-        if (boards.length === 1) {
-            txt += "（" + fmtNum(boards[0].totalW) + " × " + fmtNum(coverH) + " mm）。";
-        } else {
-            txt += "（" + boards.length + " 个画板，从上往下：书脊 " + spineListText() + " mm）。";
-        }
+            ? ("已生成 " + madeCount + " 条参考线（" + boards.length + " 个画板）。")
+            : (boards.length === 1
+                ? ("已生成 1 个画板（" + fmtNum(boards[0].totalW) + " × " + fmtNum(coverH) + " mm）。")
+                : ("已生成 " + boards.length + " 个画板（每版 " + (madeCount / boards.length) + " 块色块，书脊 " + spineListText() + " mm）。"));
         if (annotate && noteCount > 0) txt += " 已加 " + noteCount + " 处尺寸标注。";
         if (baseRect && baseCount > 0) txt += " 已加 " + baseCount + " 个整版底框（C10）。";
         if (isNew && bleedMm > 0) {
@@ -476,6 +510,10 @@ function ZW_bookArtboardRun(panelCfg) {
         return zwsResult(madeCount, false, txt);
 
     } catch (e) {
+        // v8.49: 出错时回滚本次已新建的画板，不把半截画板留在用户画布上
+        for (var ri = addedAbs.length - 1; ri >= 0; ri--) {
+            try { if (addedAbs[ri] && typeof addedAbs[ri].remove === "function") addedAbs[ri].remove(); } catch (eRmAb) { }
+        }
         if (coordSet) {
             try { app.coordinateSystem = oldCoord; } catch (eR2) { }
         }

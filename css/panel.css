@@ -51,6 +51,9 @@
    2026-12-22 (v8.47): 书本画板页删掉「尺寸 / 生成选项」分组标题及其细线、新建文档行顶部分隔线
      （.bk-sec / .bk-opt-new 规则一并移除；选项行左右贴齐规则保留）。
    2026-12-22 (v8.48): 样式未变（仅性能：runner.js JSX 函数缓存 + 剪切蒙版扫描算法优化）。
+2026-12-23 (v8.49): .label-note 辅助注释色 #6f6f6f → #8a8a8a（黑底更清晰）; 9 宫格参考点补 title 提示与
+         :focus-within 焦点圈; 清理 h1 / details / summary / button.secondary / .hint / .warning 死样式,
+         基础 button 残留橙色改为中性灰（实际按钮颜色都由各自类覆盖, 界面配色不变）。
    注: 本文件为两个面板共用, 底色与字号的变化整理图片-ZW 也会一并生效(有意统一)。 */
 html, body {
     margin: 0;
@@ -156,17 +159,6 @@ html, body {
 }
 /* v4.8: 旧 .num-row 已撤 —— 整理页的「每行数量 / 图片间距」改用与条码页
    完全相同的 .field + .input-unit 结构(标签列 76px + 自适应输入框 + 单位)。 */
-h1 {
-    font-size: 17px;
-    margin: 0 0 12px;
-}
-/* 2026-09-11 (v1.1): 标题后的版本号 */
-h1 .ver {
-    font-size: 12px;
-    color: #888;           /* v2.4: 原 #9a9a9a */
-    font-weight: normal;
-    margin-left: 4px;
-}
 p {
     color: #c8c8c8;        /* v2.4: 原 #d5d5d5 */
     line-height: 1.7;
@@ -193,7 +185,7 @@ p {
     margin-left: 8px;
     font-size: 11px;
     font-weight: normal;
-    color: #6f6f6f;
+    color: #8a8a8a;
 }
 /* v5.10: 尺寸匹配=不缩放时，基准整段置灰、点不动 */
 .seg.is-disabled {
@@ -250,17 +242,6 @@ textarea {
     padding: 6px 8px;            /* v2.4: 原 3px 6px */
     font-size: 12px;             /* v2.4: 显式写出, 与正文一致(原继承 body 的 13px) */
     font-family: Consolas, "Microsoft YaHei", monospace;
-}
-details {
-    border-top: 1px solid #3c3c3c;
-    padding-top: 8px;
-    margin-top: 8px;
-}
-summary {
-    color: #f2f2f2;
-    cursor: pointer;
-    font-weight: 700;
-    margin-bottom: 8px;
 }
 .check-row {
     display: flex;
@@ -423,6 +404,7 @@ summary {
     background: transparent;
 }
 .ref-cell:hover .ref-dot { border-color: #d6d6d6; }
+.ref-cell:focus-within { outline: 1px solid #8a8a8a; outline-offset: -2px; }
 .ref-cell.is-on .ref-dot {
     border-color: #eeeeee;
     background: #eeeeee;
@@ -517,34 +499,14 @@ button {
     padding: 12px 10px;
     border: 0;
     border-radius: 6px;
-    background: #f05a28;
+    background: #3a3a3a;
     color: #fff;
     font-size: 14px;
     font-weight: bold;
     cursor: pointer;
 }
 button:hover {
-    background: #ff6a35;
-}
-button.secondary {
-    margin-top: 12px;
-    border: 1px solid #555;
-    background: #3a3a3a;
-    color: #f2f2f2;
-    font-weight: 600;
-}
-button.secondary:hover {
-    background: #474747;
-}
-.hint {
-    margin-top: 12px;
-    padding: 10px;
-    background: #353535;
-    border-left: 3px solid #62a8ff;
-    line-height: 1.6;
-}
-.warning {
-    border-left-color: #e8b93e;   /* v2.8: 黄色统一跟随印前(原 #ffcc00)。注: .hint/.warning 目前无使用者 */
+    background: #4a4a4a;
 }
 .status {
     margin-top: 10px;

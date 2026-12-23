@@ -6,6 +6,9 @@
  * 支持制式：EAN-13 / EAN-8 / UPC-A / Code 128 (Auto) / Code 39 / ITF-14
  */
 
+// v8.49: 字体名内存表缓存（面板加载一次内跨调用复用；字体总数变化时自动重建）
+var __ZW_EAN_FONT_CACHE = { total: -1, items: null };
+
 function ZW_barcodeEanRun(panelCfg) {
     panelCfg = panelCfg || {};
 
@@ -246,13 +249,27 @@ function ZW_barcodeEanRun(panelCfg) {
     //   面板还照旧报"已生成"。现在只在三张白名单里找，全落空就返回 null，
     //   由调用方拒绝生成并说明缺哪个字体（与物流码页"没有方正黑体就不出"同口径）。
     function getBestFont() {
-        var t, tier, list, i, j, target, f, fName, low, lowName;
-
-        // ExtendScript 里 app.textFonts[i] 和 .length 都是跨进程取值，循环条件里反复读
-        // 会慢一个量级；这里先取一次集合与总数，9 轮扫描（3 档 × 3 轮）才不会卡。
-        var fonts = null, total = 0;
+        var t, tier, list, i, j, target, it, fonts = null, total = 0;
         try { fonts = app.textFonts; total = fonts.length; } catch (eLen) { return null; }
         if (!total) return null;
+
+        // v8.49: 全机字体只遍历一次，名字读进纯 JS 数组缓存（原实现 3 档 × 3 轮共 27 次全表跨进程读）。
+        // 字体总数不变直接复用缓存；装了新字体导致总数变化会自动重建。匹配全部在内存里做。
+        var cache = __ZW_EAN_FONT_CACHE;
+        if (!cache.items || cache.total !== total) {
+            var items = [], f, nm;
+            for (j = 0; j < total; j++) {
+                f = null;
+                try { f = fonts[j]; } catch (e0) { f = null; }
+                nm = "";
+                if (f) { try { nm = String(f.name || ""); } catch (e1) { nm = ""; } }
+                if (!nm) continue;
+                items.push({ font: f, name: nm, low: nm.toLowerCase(), norm: normFontName(nm) });
+            }
+            cache.items = items;
+            cache.total = total;
+        }
+        var table = cache.items, nTable = table.length;
 
         for (t = 0; t < DEFAULT_CONFIG.fontTiers.length; t++) {
             tier = DEFAULT_CONFIG.fontTiers[t];
@@ -261,13 +278,10 @@ function ZW_barcodeEanRun(panelCfg) {
             // ① 精确匹配 PostScript 名（避免 "Arial" 先命中 "Arial Black" 这类变体）
             for (i = 0; i < list.length; i++) {
                 target = list[i].toLowerCase();
-                for (j = 0; j < total; j++) {
-                    f = null;
-                    try { f = fonts[j]; } catch (e0) { continue; }
-                    if (!f) continue;
-                    try { fName = String(f.name || ""); } catch (e1) { continue; }
-                    if (fName.toLowerCase() === target) {
-                        return { font: f, tier: tier.tier, descender: tier.descender, name: fName };
+                for (j = 0; j < nTable; j++) {
+                    it = table[j];
+                    if (it.low === target) {
+                        return { font: it.font, tier: tier.tier, descender: tier.descender, name: it.name };
                     }
                 }
             }
@@ -275,14 +289,10 @@ function ZW_barcodeEanRun(panelCfg) {
             // ② 去掉空格/连字符后比对（"OCR-B 10 BT" ≡ "OCRB10PitchBT-Regular" 这类差异）
             for (i = 0; i < list.length; i++) {
                 target = normFontName(list[i]);
-                for (j = 0; j < total; j++) {
-                    f = null;
-                    try { f = fonts[j]; } catch (e2) { continue; }
-                    if (!f) continue;
-                    try { fName = String(f.name || ""); } catch (e3) { continue; }
-                    lowName = fName.toLowerCase();
-                    if (normFontName(fName) === target && !isBoldVariant(lowName)) {
-                        return { font: f, tier: tier.tier, descender: tier.descender, name: fName };
+                for (j = 0; j < nTable; j++) {
+                    it = table[j];
+                    if (it.norm === target && !isBoldVariant(it.low)) {
+                        return { font: it.font, tier: tier.tier, descender: tier.descender, name: it.name };
                     }
                 }
             }
@@ -290,15 +300,10 @@ function ZW_barcodeEanRun(panelCfg) {
             // ③ 包含匹配，同样排除粗体/斜体/细体/窄体变体
             for (i = 0; i < list.length; i++) {
                 target = list[i].toLowerCase();
-                for (j = 0; j < total; j++) {
-                    f = null;
-                    try { f = fonts[j]; } catch (e4) { continue; }
-                    if (!f) continue;
-                    try { fName = String(f.name || ""); } catch (e5) { continue; }
-                    low = fName.toLowerCase();
-                    if (low.indexOf(target) === -1) continue;
-                    if (isBoldVariant(low)) continue;
-                    return { font: f, tier: tier.tier, descender: tier.descender, name: fName };
+                for (j = 0; j < nTable; j++) {
+                    it = table[j];
+                    if (it.low.indexOf(target) === -1 || isBoldVariant(it.low)) continue;
+                    return { font: it.font, tier: tier.tier, descender: tier.descender, name: it.name };
                 }
             }
         }
@@ -317,7 +322,7 @@ function ZW_barcodeEanRun(panelCfg) {
 
         if (typeIdx === 0) { // EAN-13
             if (!isDigitsOnly(code)) {
-                return { ok: false, msg: "EAN-13 只能包含数字 (0-9)。" };
+                return { ok: false, msg: "EAN-13 只能包含数字（0-9）。" };
             }
             if (code.length === 12) {
                 return { ok: true, code: code + calcMod10CheckDigit(code), fixed: true };
@@ -341,7 +346,7 @@ function ZW_barcodeEanRun(panelCfg) {
 
         if (typeIdx === 1) { // EAN-8
             if (!isDigitsOnly(code)) {
-                return { ok: false, msg: "EAN-8 只能包含数字 (0-9)。" };
+                return { ok: false, msg: "EAN-8 只能包含数字（0-9）。" };
             }
             if (code.length === 7) {
                 return { ok: true, code: code + calcMod10CheckDigit(code), fixed: true };
@@ -365,7 +370,7 @@ function ZW_barcodeEanRun(panelCfg) {
 
         if (typeIdx === 2) { // UPC-A
             if (!isDigitsOnly(code)) {
-                return { ok: false, msg: "UPC-A 只能包含数字 (0-9)。" };
+                return { ok: false, msg: "UPC-A 只能包含数字（0-9）。" };
             }
             if (code.length === 11) {
                 return { ok: true, code: code + calcMod10CheckDigit(code), fixed: true };
@@ -701,11 +706,12 @@ function ZW_barcodeEanRun(panelCfg) {
             createWhiteBg(startXUpc, totalBarW, quietLeft, quietRight,
                 DEFAULT_CONFIG.showHumanText ? textBaseU : guardBottomU);
 
-            drawBitStringBars(group, "101" + lBitsU.substring(0, 7), startXUpc, topY, moduleW, barH + guardExtra, bwrPt, black);
-            drawBitStringBars(group, lBitsU.substring(7), startXUpc + 10 * moduleW, topY, moduleW, barH, bwrPt, black);
+            // v8.49: UPC-A 数据条与 EAN 一样全用标准高度，只有首尾 3 模块、中间 5 模块保护条加长
+            drawBitStringBars(group, "101", startXUpc, topY, moduleW, barH + guardExtra, bwrPt, black);
+            drawBitStringBars(group, lBitsU, startXUpc + 3 * moduleW, topY, moduleW, barH, bwrPt, black);
             drawBitStringBars(group, "01010", startXUpc + 45 * moduleW, topY, moduleW, barH + guardExtra, bwrPt, black);
-            drawBitStringBars(group, rBitsU.substring(0, 35), startXUpc + 50 * moduleW, topY, moduleW, barH, bwrPt, black);
-            drawBitStringBars(group, rBitsU.substring(35) + "101", startXUpc + 85 * moduleW, topY, moduleW, barH + guardExtra, bwrPt, black);
+            drawBitStringBars(group, rBitsU, startXUpc + 50 * moduleW, topY, moduleW, barH, bwrPt, black);
+            drawBitStringBars(group, "101", startXUpc + 92 * moduleW, topY, moduleW, barH + guardExtra, bwrPt, black);
 
             if (DEFAULT_CONFIG.showHumanText) {
                 addAlignedText(group, code.charAt(0), startXUpc - 5.0 * moduleW, textBaseU, "bottom", fontSize * 0.85, fontObj, black, 0);
