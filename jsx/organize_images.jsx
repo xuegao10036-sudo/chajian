@@ -66,6 +66,13 @@
      · 不缩放任何图片（跳过 resize / 目标尺寸 / 30·400mm 上下限提示），按原尺寸直接排版；
      · 线高仍取该线最高那张、线宽取该线最宽那张，参考线偏移 scaleK = 1（不缩放）；
      · 结果文案写「不改宽高」。缺省 / 非法 mode 仍回落 "height"（与旧版一致）。
+
+  v8.54 (2026-12-25): 排序固定按画布上看到的顺序（从上到下分排、同排从左到右），
+     与选择 / 图层叠放顺序无关，不加任何排序设置项。
+     · 行判据从「垂直中心 cy 差 ≤ 中位高×50%」改成「纵向区间重叠 ≥ 较矮那张高度的一半」：
+       原先同一排里大图 + 一排小图顶对齐时，中位高被小图拉低，大图 cy 与小图差出
+       好几个小图高度，被误拆成下一排（顺序变成小图全在前、大图垫底），与画布相反。
+     · 同排内按 left 升序、left 相同按 top 降序；排与排按每排最高那张的 cy 降序。
 */
 
 function ZW_organizeImagesRun(panelCfg) {
@@ -175,60 +182,61 @@ function ZW_organizeImagesRun(panelCfg) {
     }
 
     // =====================================================
-    // v3.7 → v4.0: 排序 —— 先纯序，再按行聚类，行内按 left
+    // v3.7 → v4.0 → v8.54: 排序 —— 始终按画布上看到的顺序
     // -----------------------------------------------------
-    // 旧写法（v2.x~v3.5 一直是这样）：
-    //     items.sort(function (a, b) {
-    //         if (Math.abs(a.top - b.top) > 1) return b.top - a.top;
-    //         return a.left - b.left;
-    //     });
-    // 两个毛病，2026-11-10 由用户"顺序乱了、靠左上那张应该还在最左"暴露出来：
-    //   ① 1pt ≈ 0.35mm。"同一行"的容差小到等于没有 —— 手摆的图 top 差 2~3pt 就被判成
-    //      不同行，排序退化成"纯按 top 从上往下"，于是同一行里靠右但 top 高一点的那张
-    //      会排到靠左那张前面（实测 A1→A3→A2→A4）。
-    //   ② 比较器内部带条件分支 ⇒ **不可传递**。sort 的结果会随比较顺序漂，V8 的
-    //      TimSort 在小数组和大数组上还可能给出不同答案。
-    // v3.7 的改法：纯 top 降序（可传递，结果确定）→ 以每行第一张为锚点聚类 → 行内按 left。
-    // ⚠ 但 v3.7 没兜住"大小不一、顶部完全没对齐的一排"，见下面 v4.0 段的说明。
-    // =====================================================
-    // v4.0: 同一行的判据从「top 差」换成「垂直中心差 cy」。
-    //   top 对大小不一的图形不公平：286pt 的五边形和 150pt 的圆并排摆着，top 差 63pt
-    //   只是因为它们高度不同，不代表分属两行 —— 可 v3.7 就把圆甩成了第二行。
-    //   更致命的是 v3.7 给容差夹了 **20mm 硬上限**：这批图中位高 236pt ⇒ 半高本该
-    //   118pt，被一刀砍到 56.7pt，于是 63pt 的圆正好出界（实测截图复现）。
-    //   中心点不受尺寸影响，且上限改成相对量（中位高×90%），图片整体放大也不会失效。
+    // 规则：从上到下分排，同一排从左到右；不看选择 / 图层叠放顺序。
+    // 历史：
+    //   旧比较器带 1pt 容差且不可传递 ⇒ 同排手摆的图 top 差 2~3pt 就被判成不同行
+    //   （实测 A1→A3→A2→A4）；v3.7 换成「纯 top 降序 → 行聚类 → 行内按 left」。
+    //   v4.0 把行判据从 top 差换成垂直中心 cy（大小不一、顶部没对齐的一排也能并住），
+    //   容差取「中位高×50%」。但它没兜住「同一排 大图 + 一排小图顶对齐」：
+    //   中位高被小图拉低 ⇒ 大图 cy 与小图差出好几个小图高度，被误拆成下一排，
+    //   顺序变成小图全在前、大图垫底 —— 跟画布上看到的相反。
+    // v8.54 改法：判「同一排」看两张图的纵向区间是否重叠 ≥ 较矮那张高度的一半（相对量）。
+    //   顶对齐的大小混排、顶部参差但视觉齐平的一排都能并成一排；上下两排只要不重叠就分得开。
+    //   同排内按 left 升序（left 相同再按 top 降序），排与排按每排最高那张的 cy 降序（上排在前）。
     // =====================================================
     for (var ci = 0; ci < items.length; ci++) {
         items[ci].cy = items[ci].top - items[ci].height / 2;
+        items[ci].bottom = items[ci].top - items[ci].height;
     }
     items.sort(function (a, b) { return b.cy - a.cy; });
 
-    // 行容差：本批图片高度的中位数 × 50%。
-    // 取 50% 的原因：图按行等距摆，行间距 ≈ 图高，半高一定小于行距，不会把上下两行并成一行；
-    // 同时能吃掉手摆的几 mm 抖动。下限 2mm 照顾缩略图；上限 **中位高 × 90%** 是相对量，
-    // 不再用 v3.7 那个固定 20mm（图片一大就必然误判）。
-    var medianH = medianOf(items, "height");
-    var rowTol = medianH * 0.5;
-    if (!(rowTol >= 2 * MM)) rowTol = 2 * MM;
-    if (rowTol > medianH * 0.9) rowTol = medianH * 0.9;
+    // 纵向重叠 ≥ 较矮那张的 50% ⇒ 视觉上同一排
+    var ROW_OVERLAP_RATIO = 0.5;
 
     var rows = [];
     for (var ri = 0; ri < items.length; ri++) {
         var rowItem = items[ri];
-        var lastRow = rows.length > 0 ? rows[rows.length - 1] : null;
-        // 跟"这一行第一张"比，不是跟上一张比 —— 否则抖动会逐张累积，一路滚下去
-        if (lastRow && Math.abs(lastRow.anchorCy - rowItem.cy) <= rowTol) {
-            lastRow.list.push(rowItem);
+        var hitRow = null;
+        // 跟这一排里任意一张纵向重叠 ≥ 50% 就归入这一排（跟行首比会漏掉大小混排）
+        for (var rj = 0; rj < rows.length && !hitRow; rj++) {
+            for (var rk = 0; rk < rows[rj].list.length; rk++) {
+                if (sameRow(rows[rj].list[rk], rowItem)) { hitRow = rows[rj]; break; }
+            }
+        }
+        if (hitRow) {
+            hitRow.list.push(rowItem);
+            if (rowItem.top > hitRow.topMax) hitRow.topMax = rowItem.top;
         } else {
-            rows.push({ anchorCy: rowItem.cy, list: [rowItem] });
+            rows.push({ anchorCy: rowItem.cy, topMax: rowItem.top, list: [rowItem] });
         }
     }
 
+    // 上排在前；同一高度按最高边再兜一层，结果完全由画布位置决定
+    rows.sort(function (a, b) {
+        if (b.anchorCy !== a.anchorCy) return b.anchorCy - a.anchorCy;
+        return b.topMax - a.topMax;
+    });
+
     var clustered = [];
-    for (var rj = 0; rj < rows.length; rj++) {
-        rows[rj].list.sort(function (a, b) { return a.left - b.left; });
-        for (var rk = 0; rk < rows[rj].list.length; rk++) {
-            clustered.push(rows[rj].list[rk]);
+    for (var rp = 0; rp < rows.length; rp++) {
+        rows[rp].list.sort(function (a, b) {
+            if (Math.abs(a.left - b.left) > 0.0001) return a.left - b.left;
+            return b.top - a.top;
+        });
+        for (var rq = 0; rq < rows[rp].list.length; rq++) {
+            clustered.push(rows[rp].list[rq]);
         }
     }
     items = clustered;
@@ -551,13 +559,12 @@ function ZW_organizeImagesRun(panelCfg) {
         return best;
     }
 
-    // v3.7: ES3 没有求中位数的东西，手动排序取中间那个（只用来定行容差，不追求精确）
-    function medianOf(list, key) {
-        var vs = [];
-        for (var n = 0; n < list.length; n++) vs.push(list[n][key]);
-        if (vs.length === 0) return 0;
-        vs.sort(function (x, y) { return x - y; });
-        return vs[Math.floor(vs.length / 2)];
+    // v8.54: 两张图纵向区间重叠 ≥ 较矮那张高度的一半 ⇒ 同一排（相对量，不设固定 mm 上限）
+    function sameRow(a, b) {
+        var overlap = Math.min(a.top, b.top) - Math.max(a.bottom, b.bottom);
+        if (!(overlap > 0)) return false;
+        var minH = Math.min(a.height, b.height);
+        return minH > 0 && overlap >= minH * ROW_OVERLAP_RATIO;
     }
 
     // v3.1: 间距允许小数，先把浮点毛刺（5.000000001）抹掉再进文案
