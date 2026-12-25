@@ -4,7 +4,7 @@
      插件版本看 ExtensionBundleVersion / 下面 Extension 的 Version。2026-12-15 hotfix。 -->
 <ExtensionManifest Version="7.0"
     ExtensionBundleId="chajian"
-    ExtensionBundleVersion="8.49.0"
+    ExtensionBundleVersion="8.53.0"
     ExtensionBundleName="chajian"
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
 
@@ -125,9 +125,16 @@
          避免候选对象逐个 O(n) 重算。
 2026-12-23 (v8.49): 修 UPC-A 数据条误画成保护条高度; 条码字体查找改单次遍历内存缓存;
          书本画板预设名取真实列表+越界预检与失败回滚; 扩展固定动作组名+确认前核对选区;
-         换位置图层顺序仅同层互换; 物流码黑条合并复合路径; 去无用 nodejs 参数与死代码, 细节文案清理。 -->
+         换位置图层顺序仅同层互换; 物流码黑条合并复合路径; 去无用 nodejs 参数与死代码, 细节文案清理。
+         2026-12-24 (v8.50): 整理图片页照 Illustrator「重新排列所有画板」新增 版面（网格·按行 / 网格·按列 /
+         单行排列 / 单列排列）与 版面顺序（← →），原「每行数量」按版面显示为 列数 / 行数；jsx 落位改为
+         先切横线 / 竖线再排，缺省参数与旧版坐标一致。
+         2026-12-24 (v8.51): 整理图片「统一方向」加第三档「不改宽高」(mode=none，不缩放直接排)；
+         版面四枚 SVG 图标根节点补 fill="currentColor"，修复未选中图标发黑。
+         2026-12-24 (v8.52): 删「版面」右侧版面名文字（只留图标 + 每格 title 悬停说明）。
+         2026-12-24 (v8.53): 标签文案「版面」→「排列方式」、「版面顺序」→「顺序」。 -->
     <ExtensionList>
-        <Extension Id="chajian.combo" Version="8.49.0" />
+        <Extension Id="chajian.combo" Version="8.53.0" />
     </ExtensionList>
 
     <ExecutionEnvironment>

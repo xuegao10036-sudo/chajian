@@ -54,6 +54,14 @@
 2026-12-23 (v8.49): .label-note 辅助注释色 #6f6f6f → #8a8a8a（黑底更清晰）; 9 宫格参考点补 title 提示与
          :focus-within 焦点圈; 清理 h1 / details / summary / button.secondary / .hint / .warning 死样式,
          基础 button 残留橙色改为中性灰（实际按钮颜色都由各自类覆盖, 界面配色不变）。
+   2026-12-24 (v8.50): 整理图片页新增「版面 / 版面顺序」两行图标分段控件规则 ——
+         #paneOrganize .org-ctrl（flex + 换行 + 6px 间距）/ .org-name（12px #9a9a9a 当前版面名）/
+         .seg-icons（格内边距 9→6px、svg 块级化）；.org-ctrl 内的 .seg 去掉上下 8px 外边距对齐 .field 行高；
+         #paneOrganize input[type="number"]:disabled 置灰无手型（单行 / 单列版式下数字框禁用）。
+   2026-12-24 (v8.51): 样式未变（整理图片页「统一方向」分段加第三档「不改宽高」，三格沿用同一套 .seg 规则；
+         svg 图标补 fill="currentColor"，未选中图标不再发黑）。
+   2026-12-24 (v8.52): 样式未变（整理图片页「版面」右侧的版面名文字删了；.org-name 仍给「版面顺序」的名字用）。
+   2026-12-24 (v8.53): 样式未变（整理图片页标签「版面」→「排列方式」、「版面顺序」→「顺序」；76px 标签列宽放得下 4 个字）。
    注: 本文件为两个面板共用, 底色与字号的变化整理图片-ZW 也会一并生效(有意统一)。 */
 html, body {
     margin: 0;
@@ -613,6 +621,37 @@ textarea::-webkit-scrollbar-thumb {
 }
 #paneOrganize .hint-line + .hint-line {
     margin-top: 4px;
+}
+
+/* ===== v8.50 (2026-12-24): 整理图片页 版面 / 版面顺序 —— 照 Illustrator「重新排列所有画板」对话框 =====
+   .seg-icons 的每一格只放一枚 16px 内联 SVG（fill/stroke 都是 currentColor，选中格铺 #eeeeee 时
+   图标自动变深色、未选中 #b2b2b2、悬停 #d6d6d6，全走 .seg-item 现有配色，不另起颜色）。
+   4 格图标 16 + 左右 6×2 = 28px/格 × 4 = 112px，右侧 .org-name 约 54px，默认 360 宽面板放得下；
+   面板缩到 330 宽时 .org-ctrl 允许换行（flex-wrap），名字掉到下一行不挤图标。 */
+#paneOrganize .org-ctrl {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-width: 0;
+}
+#paneOrganize .org-ctrl .seg {
+    margin: 0;              /* .seg 全局有 8px 上下外边距；放进 .field 会把这一行撑高，去掉 */
+}
+#paneOrganize .seg-icons .seg-item {
+    padding: 0 6px;         /* 纯图标格不需要文字的 9px 左右内边距 */
+}
+#paneOrganize .seg-icons svg {
+    display: block;
+    flex: 0 0 auto;
+}
+#paneOrganize .org-name {
+    font-size: 12px;
+    color: #9a9a9a;
+    white-space: nowrap;
+}
+#paneOrganize input[type="number"]:disabled {
+    cursor: default;        /* 单行 / 单列版式下数字框禁用，不给输入手型 */
 }
 /* ===== v5.7 (2026-12-08): 换位置页字号跟另三页同档 =====
    正文 / 复选框 / 参考点标签 14px，按钮 15px，辅助说明 12px —— 与 v4.8 的口径一致。 */

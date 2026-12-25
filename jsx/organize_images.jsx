@@ -52,6 +52,20 @@
     sort 结果还会随比较顺序漂。
     改法：纯 top 降序（可传递）→ 以每行第一张为锚点、按"中位高度×50%"容差聚类
     → 行内按 left。详见下方排序段的注释。
+
+  v8.50 (2026-12-24): 版面 / 版面顺序 —— 照 Illustrator「重新排列所有画板」对话框新增两档参数：
+     · panelCfg.layout: "gridRow"(默认) 网格·按行 | "gridCol" 网格·按列 | "row" 单行 | "col" 单列
+     · panelCfg.dir:    "ltr"(默认) 从左到右 | "rtl" 从右到左
+     · maxPerRow 在网格两档里是「每行 / 每列几个」（排满换行 / 换列）；单行 / 单列整批一条线，不看它。
+     · 摆放改成先切「线」（横线=一行 / 竖线=一列）再落位：横线取该线最高那张做线高，
+       竖线取该线最宽那张做线宽；行往下叠、列按 dir 横着推进，整块左边界仍是 startLeft。
+     · rtl 时整块仍以 startLeft 为左边界：行内从右往左放 / 列从右往左换；单列只有一列，dir 不影响结果。
+     · 缺省 / 非法 layout / dir 一律回落默认值 —— gridRow + ltr 的坐标与旧版一字不差。
+
+  v8.51 (2026-12-24): mode 新增第三档 "none"（面板「不改宽高」）——
+     · 不缩放任何图片（跳过 resize / 目标尺寸 / 30·400mm 上下限提示），按原尺寸直接排版；
+     · 线高仍取该线最高那张、线宽取该线最宽那张，参考线偏移 scaleK = 1（不缩放）；
+     · 结果文案写「不改宽高」。缺省 / 非法 mode 仍回落 "height"（与旧版一致）。
 */
 
 function ZW_organizeImagesRun(panelCfg) {
@@ -66,6 +80,7 @@ function ZW_organizeImagesRun(panelCfg) {
     var MAX_GAP_LIMIT = 50;
 
     // v3.5: 统一方向。只认 "width"，其余（缺失 / 拼错 / 大小写不对）一律回落 "height"
+    // v8.51: 新增 "none"（不改宽高）—— 只认 "width" 与 "none"，其余仍回落 "height"
     var DEFAULT_MODE = "height";
 
     // parseInt 对 undefined / "" / "abc" 都返回 NaN；NaN 与 0 一并退回默认值（!(n>=1) 同时覆盖两者）
@@ -80,7 +95,14 @@ function ZW_organizeImagesRun(panelCfg) {
 
     // v3.5: 统一高度 / 统一宽度
     var mode = String(panelCfg.mode === undefined ? "" : panelCfg.mode);
-    if (mode !== "width") mode = DEFAULT_MODE;
+    if (mode !== "width" && mode !== "none") mode = DEFAULT_MODE;
+
+    // v8.50: 版面 / 版面顺序。只认下面几个值，缺省、拼错、大小写不对一律回落默认（旧行为）
+    var DEFAULT_LAYOUT = "gridRow";
+    var layout = String(panelCfg.layout === undefined ? "" : panelCfg.layout);
+    if (layout !== "gridCol" && layout !== "row" && layout !== "col") layout = DEFAULT_LAYOUT;
+    var dir = String(panelCfg.dir === undefined ? "" : panelCfg.dir);
+    if (dir !== "rtl") dir = "ltr";
 
     if (app.documents.length === 0) {
         return zwsOrgResult(0, true, "请先打开一个 Illustrator 文档。");
@@ -212,32 +234,35 @@ function ZW_organizeImagesRun(panelCfg) {
     items = clustered;
 
     // v3.5: 目标尺寸 —— 统一高度取最小高度，统一宽度取最小宽度
-    var targetSize;
-    if (mode === "width") {
-        targetSize = items[0].width;
-        for (var jw = 1; jw < items.length; jw++) {
-            if (items[jw].width < targetSize) targetSize = items[jw].width;
-        }
-    } else {
-        targetSize = items[0].height;
-        for (var jh = 1; jh < items.length; jh++) {
-            if (items[jh].height < targetSize) targetSize = items[jh].height;
-        }
-    }
-    // v6.4: 目标尺寸被 30/400mm 上下限夹过时，必须说清楚 ——
-    // 下限会把"统一到最小那张"变成"整体放大"，旧版照旧回一句"已整理 N 张"，
-    // 用户拿到的是被悄悄放大的图，印前才发现尺寸不对。
-    var rawTarget = targetSize;
+    // v8.51: mode === "none"（不改宽高）不缩放 ⇒ 不算目标尺寸、不做上下限夹取与提示
+    var targetSize = 0;
     var clampNote = "";
-    if (targetSize < MIN_SIZE) {
-        targetSize = MIN_SIZE;
-        clampNote = "最小一张只有 " + fmtNum(rawTarget / MM) + " mm，低于 " + fmtNum(MIN_SIZE / MM)
-            + " mm 下限，已整体放大 " + fmtNum(MIN_SIZE / rawTarget) + " 倍统一到 "
-            + fmtNum(MIN_SIZE / MM) + " mm。";
-    } else if (targetSize > MAX_SIZE) {
-        targetSize = MAX_SIZE;
-        clampNote = "最小一张也有 " + fmtNum(rawTarget / MM) + " mm，超过 " + fmtNum(MAX_SIZE / MM)
-            + " mm 上限，已整体缩小到 " + fmtNum(MAX_SIZE / MM) + " mm。";
+    if (mode !== "none") {
+        if (mode === "width") {
+            targetSize = items[0].width;
+            for (var jw = 1; jw < items.length; jw++) {
+                if (items[jw].width < targetSize) targetSize = items[jw].width;
+            }
+        } else {
+            targetSize = items[0].height;
+            for (var jh = 1; jh < items.length; jh++) {
+                if (items[jh].height < targetSize) targetSize = items[jh].height;
+            }
+        }
+        // v6.4: 目标尺寸被 30/400mm 上下限夹过时，必须说清楚 ——
+        // 下限会把"统一到最小那张"变成"整体放大"，旧版照旧回一句"已整理 N 张"，
+        // 用户拿到的是被悄悄放大的图，印前才发现尺寸不对。
+        var rawTarget = targetSize;
+        if (targetSize < MIN_SIZE) {
+            targetSize = MIN_SIZE;
+            clampNote = "最小一张只有 " + fmtNum(rawTarget / MM) + " mm，低于 " + fmtNum(MIN_SIZE / MM)
+                + " mm 下限，已整体放大 " + fmtNum(MIN_SIZE / rawTarget) + " 倍统一到 "
+                + fmtNum(MIN_SIZE / MM) + " mm。";
+        } else if (targetSize > MAX_SIZE) {
+            targetSize = MAX_SIZE;
+            clampNote = "最小一张也有 " + fmtNum(rawTarget / MM) + " mm，超过 " + fmtNum(MAX_SIZE / MM)
+                + " mm 上限，已整体缩小到 " + fmtNum(MAX_SIZE / MM) + " mm。";
+        }
     }
 
     var startLeft = items[0].left;
@@ -270,25 +295,29 @@ function ZW_organizeImagesRun(panelCfg) {
         var beforeH = Math.abs(before[1] - before[3]);
         if (beforeW <= 0 || beforeH <= 0) { failed++; continue; }
 
-        var scale = (mode === "width" ? targetSize / beforeW : targetSize / beforeH) * 100;
+        // v8.51: mode === "none"（不改宽高）直接跳过缩放，scaleK 保持 1（参考线偏移不缩放）
+        var scale = 100;
+        if (mode !== "none") {
+            scale = (mode === "width" ? targetSize / beforeW : targetSize / beforeH) * 100;
 
-        try {
-            obj.resize(
-                scale,
-                scale,
-                true,
-                true,
-                true,
-                true,
-                scale,
-                Transformation.CENTER
-            );
-        } catch (eResize) {
-            // 兜底：resize 挂了就只设一条边（v3.5: 统一宽度时改设 width，不是 height）
             try {
-                if (mode === "width") obj.width = targetSize;
-                else obj.height = targetSize;
-            } catch (eSize) { }
+                obj.resize(
+                    scale,
+                    scale,
+                    true,
+                    true,
+                    true,
+                    true,
+                    scale,
+                    Transformation.CENTER
+                );
+            } catch (eResize) {
+                // 兜底：resize 挂了就只设一条边（v3.5: 统一宽度时改设 width，不是 height）
+                try {
+                    if (mode === "width") obj.width = targetSize;
+                    else obj.height = targetSize;
+                } catch (eSize) { }
+            }
         }
 
         var after = getBounds(obj);
@@ -299,37 +328,85 @@ function ZW_organizeImagesRun(panelCfg) {
     }
 
     // =====================================================
-    // 第二遍：按行放置。行高取该行最高的那张
-    //   —— 统一高度时每张都一样高，行高恒等于 targetSize，与旧版步进完全一致；
-    //      统一宽度时各行高度不同，必须按行量，否则会压住下一行。
+    // 第二遍：按「版面 + 版面顺序」落位（v8.50 起；旧版只有 gridRow + ltr 这一种走法）
+    //   · 先切成「线」：网格按行 / 网格按列每 maxPerRow 个切一条（排满换行 / 换列），
+    //     单行 / 单列整批一条线（不看 maxPerRow）。
+    //   · 横线（网格按行 / 单行）：线高取该线最高的那张；统一高度时每张一样高，线高恒等于
+    //     targetSize，与旧版步进完全一致；统一宽度时各线高度不同，按线量才不会压住下一行。
+    //     线内从左（ltr）或从右（rtl）依次放，线往下叠。
+    //   · 竖线（网格按列 / 单列）：线宽取该线最宽的那张；线内从上往下放，列按 dir 从左或
+    //     从右推进。rtl 要先量出整块宽 blockW 才能从右端往左摆；单列只有一线，dir 不影响结果。
+    //   · 整块左边界始终是 startLeft（rtl 也一样，不会跑到原区域左边去）。
     // =====================================================
-    var currentX = startLeft;
-    var currentY = startTop;
-    var rowMaxH = 0;
-    var inRow = 0;
+    var lines = [];
+    var lineFlow = (layout === "gridRow" || layout === "row") ? "h" : "v";
+    if (layout === "gridRow" || layout === "gridCol") {
+        for (var cut = 0; cut < order.length; cut += maxPerRow) {
+            lines.push(order.slice(cut, cut + maxPerRow));
+        }
+    } else if (order.length > 0) {
+        lines.push(order.slice(0));
+    }
+
     var placed = 0;
 
-    for (var m = 0; m < order.length; m++) {
-        var r = items[order[m]];
-
-        if (inRow === maxPerRow) {
-            currentX = startLeft;
-            currentY = currentY - rowMaxH - GAP;
-            rowMaxH = 0;
-            inRow = 0;
+    if (lineFlow === "h") {
+        var lineTop = startTop;
+        for (var hi = 0; hi < lines.length; hi++) {
+            var hLine = lines[hi];
+            var hWidth = 0;
+            var hMaxH = 0;
+            for (var hj = 0; hj < hLine.length; hj++) {
+                var hr = items[hLine[hj]];
+                if (hj > 0) hWidth += GAP;
+                hWidth += hr.outW;
+                if (hr.outH > hMaxH) hMaxH = hr.outH;
+            }
+            var hx = (dir === "rtl") ? startLeft + hWidth : startLeft;
+            for (var hk = 0; hk < hLine.length; hk++) {
+                var hit = items[hLine[hk]];
+                if (dir === "rtl") hx -= hit.outW;
+                if (moveTo(hit.item, hx, lineTop)) {
+                    placed++;
+                    hit.finalL = hx;
+                    hit.finalT = lineTop;
+                } else {
+                    failed++;
+                }
+                hx = (dir === "rtl") ? hx - GAP : hx + hit.outW + GAP;
+            }
+            lineTop = lineTop - hMaxH - GAP;
         }
-
-        if (moveTo(r.item, currentX, currentY)) {
-            placed++;
-            r.finalL = currentX;
-            r.finalT = currentY;
-        } else {
-            failed++;
+    } else {
+        var colW = [];
+        var blockW = 0;
+        for (var vi = 0; vi < lines.length; vi++) {
+            var vW = 0;
+            for (var vj = 0; vj < lines[vi].length; vj++) {
+                var vItem = items[lines[vi][vj]];
+                if (vItem.outW > vW) vW = vItem.outW;
+            }
+            colW.push(vW);
+            if (vi > 0) blockW += GAP;
+            blockW += vW;
         }
-
-        currentX += r.outW + GAP;
-        if (r.outH > rowMaxH) rowMaxH = r.outH;
-        inRow++;
+        var colX = (dir === "rtl") ? startLeft + blockW : startLeft;
+        for (var li = 0; li < lines.length; li++) {
+            if (dir === "rtl") colX -= colW[li];
+            var lineY = startTop;
+            for (var lj = 0; lj < lines[li].length; lj++) {
+                var vIt = items[lines[li][lj]];
+                if (moveTo(vIt.item, colX, lineY)) {
+                    placed++;
+                    vIt.finalL = colX;
+                    vIt.finalT = lineY;
+                } else {
+                    failed++;
+                }
+                lineY = lineY - vIt.outH - GAP;
+            }
+            colX = (dir === "rtl") ? colX - GAP : colX + colW[li] + GAP;
+        }
     }
 
     // =====================================================
@@ -378,9 +455,21 @@ function ZW_organizeImagesRun(panelCfg) {
         tail += " " + failed + " 处对象未能放置（可能已锁定），已跳过。";
     }
 
+    // v8.50: 文案带上本次版面；默认 gridRow + ltr 仍是「每行 N 个」，与旧版一字不差
+    var layoutNote;
+    if (layout === "gridCol") layoutNote = "每列 " + maxPerRow + " 个";
+    else if (layout === "row") layoutNote = "单行排列";
+    else if (layout === "col") layoutNote = "单列排列";
+    else layoutNote = "每行 " + maxPerRow + " 个";
+    if (dir === "rtl" && layout !== "col") {
+        layoutNote += (layout === "gridCol") ? "，列从右到左" : "，从右到左";
+    }
+
+    // v8.51: 三档缩放文案 —— 统一高度 / 统一宽度 / 不改宽高（旧两档字面量与 v8.50 一字不差）
+    var modeNote = (mode === "width") ? "统一宽度" : (mode === "none" ? "不改宽高" : "统一高度");
+
     return zwsOrgResult(placed, false,
-        "已整理 " + placed + " 张图片（每行 " + maxPerRow + " 个，间距 " + fmtNum(gapMM) + " mm，统一"
-        + (mode === "width" ? "宽度" : "高度") + "）。"
+        "已整理 " + placed + " 张图片（" + layoutNote + "，间距 " + fmtNum(gapMM) + " mm，" + modeNote + "）。"
         + (clampNote ? " " + clampNote : "") + tail);
 
     // =====================================================
