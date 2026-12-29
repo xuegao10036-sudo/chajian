@@ -4,7 +4,7 @@
      插件版本看 ExtensionBundleVersion / 下面 Extension 的 Version。2026-12-15 hotfix。 -->
 <ExtensionManifest Version="7.0"
     ExtensionBundleId="chajian"
-    ExtensionBundleVersion="8.54.0"
+    ExtensionBundleVersion="8.55.0"
     ExtensionBundleName="chajian"
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
 
@@ -48,6 +48,7 @@
          Expand3 又必弹模态框); 先干跑数个数再确认, 扩展不可撤销。
          2026-12-08 (v5.9): 换位置加「尺寸匹配」(不缩放/同宽/同高/等比不超出)与「基准」
          (第一个/左侧): 交换前等比缩放另一个对象, 缩放后重取边界再算位移。
+         v8.55 改为 左侧 / 右侧 / 较小 三档（删掉「第一个」）。
          2026-12-08 (v5.9 之后): 按雪糕要求整体改名 —— 源码文件夹 wuliuma → chajian,
          BundleId / BundleName / Extension Id 全部跟到 chajian(.combo), 菜单名「物流码」→「插件」,
          CEP 部署目录 extensions\wuliuma → extensions\chajian, GitHub 仓库同名 chajian。
@@ -134,9 +135,11 @@
          2026-12-24 (v8.52): 删「版面」右侧版面名文字（只留图标 + 每格 title 悬停说明）。
          2026-12-24 (v8.53): 标签文案「版面」→「排列方式」、「版面顺序」→「顺序」。
          2026-12-25 (v8.54): 整理图片排序固定按画布位置（从上到下分排、同排从左到右），
-         行判定改为纵向重叠 ≥ 较矮那张一半高，大小混排的同一排不再被误拆；无界面变化。 -->
+         行判定改为纵向重叠 ≥ 较矮那张一半高，大小混排的同一排不再被误拆；无界面变化。
+         2026-12-29 (v8.55): 换位置「基准」删掉「第一个」，改为 左侧 / 右侧 / 较小 三档
+         （默认左侧）；较小按面积（宽×高，几何/可视跟「对象尺寸」）判，非法值回落左侧。 -->
     <ExtensionList>
-        <Extension Id="chajian.combo" Version="8.54.0" />
+        <Extension Id="chajian.combo" Version="8.55.0" />
     </ExtensionList>
 
     <ExecutionEnvironment>

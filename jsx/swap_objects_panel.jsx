@@ -35,6 +35,11 @@
       （X、Y、交换顺序都开，参考点居中，几何外框，不透明度蒙版关）。
     · 结果走同款协议：成功回 ZW1|2|0|文案，前置失败回 ZW1|0|1|原因（前端标红）。
     · 交换完把两个对象重新选中 —— 换回来/连续换很顺手，也方便确认到底换了谁。
+
+  v8.55（2026-12-29）：基准删掉「第一个」，改成 左侧 / 右侧 / 较小 三档：
+    · left（默认）/ right：按几何外框 left 判，左右重合（上下摞着）时回落到第一个；
+    · small：按面积比（几何 / 可视跟「对象尺寸」选择一致），面积小的那个当基准，相同回落第一个；
+    · 缺省 / 旧值 first / 乱写一律回落 left。
 */
 
 function ZW_swapObjectsRun(panelCfg) {
@@ -59,12 +64,13 @@ function ZW_swapObjectsRun(panelCfg) {
 
     // v5.9（参考 Gemini 的「换版权」方案）: 交换前先做一次等比缩放，让第二个对象匹配第一个。
     //   scaleMode: none(默认) / width(同宽) / height(同高) / fit(等比不超出)
-    //   baseOn:    first(第一个选中，默认) / left(按 X 自动判左侧)
+    //   baseOn:    left(左侧，默认) / right(右侧) / small(面积较小) —— v8.55 删掉 first，非法值回落 left
     //   ⚠ 缩放必须发生在取 bounds **之前**、缩放后必须**重新取一次边界**再算位移，
     //     否则用的是旧边界，会差出"缩放让左边缘挪了多少"这一截（Gemini 那份的关键细节）。
     var scaleMode = panelCfg.scaleMode;
     if (scaleMode !== "width" && scaleMode !== "height" && scaleMode !== "fit") scaleMode = "none";
-    var baseOn = panelCfg.baseOn === "left" ? "left" : "first";
+    var baseOn = panelCfg.baseOn;
+    if (baseOn !== "right" && baseOn !== "small") baseOn = "left";
 
     // v6.0: 交换的同时「吸取属性」——照吸管的三档：外观 / 字符样式 / 段落样式，
     //   方向固定「基准 → 另一个」（与尺寸匹配 / 换版权一致：右侧匹配左侧）。
@@ -113,10 +119,19 @@ function ZW_swapObjectsRun(panelCfg) {
     var dataA = getObjectData(sel[0]);
     var dataB = getObjectData(sel[1]);
 
-    // 基准：默认第一个选中；选了「左侧」就按 X 判，两个左边缘相同（上下摞着）时回落到选中顺序
-    // （尺寸匹配和吸取属性共用同一个基准）
+    // v8.55: 基准三档 —— 左侧 / 右侧 / 较小；尺寸匹配和吸取属性共用同一个基准。
+    //   · 左侧 / 右侧：按几何外框 left 判，两边 left 相同（上下摞着）时回落到第一个；
+    //   · 较小：按面积比（几何 / 可视跟「对象尺寸」选择一致），小的那个当基准；面积相同也回落第一个。
     var baseIsA = true;
-    if (baseOn === "left" && dataB.gBounds[0] < dataA.gBounds[0]) baseIsA = false;
+    if (baseOn === "left") {
+        if (dataB.gBounds[0] < dataA.gBounds[0]) baseIsA = false;
+    } else if (baseOn === "right") {
+        if (dataB.gBounds[0] > dataA.gBounds[0]) baseIsA = false;
+    } else {
+        var areaA = useVisible ? dataA.vWidth * dataA.vHeight : dataA.gWidth * dataA.gHeight;
+        var areaB = useVisible ? dataB.vWidth * dataB.vHeight : dataB.gWidth * dataB.gHeight;
+        if (areaB < areaA) baseIsA = false;
+    }
 
     // ===== v5.9: 尺寸匹配（先缩放，再重取边界）=====
     var scaledPct = 0;
