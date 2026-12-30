@@ -33,13 +33,14 @@
             <button class="tab-set tab-refresh" id="btnReload" type="button" title="刷新面板（更新插件后点这里，不用重启 Illustrator）" aria-label="刷新面板" onclick="reloadPanel()"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M17.65 6.35A7.95 7.95 0 0 0 12 4a8 8 0 1 0 7.75 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" fill="currentColor" stroke="currentColor" stroke-width="0.8" stroke-linejoin="round"/></svg></button>
             <!-- v6.1: 设置按钮挂在版本号上面（参考印前检查的齿轮位置） -->
             <button class="tab-set" id="btnSet" type="button" title="设置" aria-label="设置" onclick="openSettings()"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M19.14 12.94a7.07 7.07 0 0 0 .06-.94 7.07 7.07 0 0 0-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.03 7.03 0 0 0-1.63-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.59.24-1.13.56-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.72 8.84a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.62-.06.94s.02.63.06.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.3.6.22l2.39-.96c.5.38 1.04.7 1.63.94l.36 2.54c.04.24.25.42.5.42h3.84c.25 0 .46-.18.5-.42l.36-2.54c.59-.24 1.13-.56 1.63-.94l2.39.96c.22.08.47 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z" fill="currentColor"/></svg></button>
-            <span class="ver">v8.55</span>
+            <span class="ver">v8.65</span>
         </aside>
 
         <div class="panes">
         <section class="pane" id="paneBarcode">
             <!-- v4.7: 文字与另两页对齐 —— 补代码框标签, 状态行从输入框上方挪到按钮上方,
-                 初值统一「就绪。」, 按钮改名「生成物流码」以区别于第二页签。 -->
+                 初值统一为空（v8.56 起去掉无用的「就绪。」初始占位，空时由 CSS 隐藏、出结果才显示）,
+                 按钮改名「生成物流码」以区别于第二页签。 -->
             <label class="block-label" for="codes">代码（每行一个）</label>
             <textarea id="codes">BJ1023211B
 BJ1023212B
@@ -48,7 +49,7 @@ BJ1023213B</textarea>
                 <label class="check-row"><input id="outlineText" type="checkbox" checked><span>文字转曲</span></label>
                 <label class="check-row"><input id="keepBackground" type="checkbox" checked><span>保留条码底部白底</span></label>
             </div>
-            <p id="statusBarcode" class="status">就绪。</p>
+            <p id="statusBarcode" class="status"></p>
             <button class="panel-action" id="btnCreate" onclick="createBarcodes()">生成物流码</button>
         </section>
 
@@ -79,7 +80,7 @@ BJ1023213B</textarea>
             <div class="check-inline">
                 <label class="check-row"><input id="eanOutline" type="checkbox" checked><span>文字转曲</span></label>
             </div>
-            <p id="statusEan" class="status">就绪。</p>
+            <p id="statusEan" class="status"></p>
             <button class="panel-action" id="btnEan" onclick="createEanBarcode()">生成条码</button>
         </section>
 
@@ -92,9 +93,21 @@ BJ1023213B</textarea>
                  v8.53: 标签文案改用「排列方式」（原「版面」）、「顺序」（原「版面顺序」）。
                  v8.54: 整理顺序固定按画布上看到的顺序（JSX 排序改进，本页无控件变化）。
                  v8.55: 换位置「基准」去掉「第一个」，改成 左侧 / 右侧 / 较小 三档（默认左侧）。
+                 七页状态行初值清空（v8.56：去掉初始「就绪。」）。
+                 v8.57: 按钮选中后的蓝色焦点描边全部去掉（CSS outline: none）。
+                 v8.58: 书本画板「整版底框（C10）」去掉「（C10）」，只叫「整版底框」。
+                 v8.59: 物流码黑条改在复合路径子 path 上设黑色（修首次生成白条）。
+                 v8.60: 物流码文字居中加固（justification 重试 + geometricBounds 平移兜底）。
+                 v8.61: 页内长说明文案全部去掉，改为按钮悬停 title 备注。
+                 v8.62: 撤销大按钮悬停备注；常驻说明恢复为默认折叠的「说明」；
+                       悬停备注改挂在内容区控件上（底部的两个大按钮不带 title）。
+                 v8.63: 「说明」箭头移到文字右侧并用印前检查同款 SVG；说明文案精简、编号、分行；
+                       内容区悬停备注同步精简。
+                 v8.64: 复选框未勾选改无描边纯灰底 #323236（勾选仍蓝底白勾），主面板与设置弹层统一。
+                 v8.65: 单选框（分段控件）未选中底色同用无描边纯灰底 #323236（悬停 #424247），与复选框统一。
                  真 radio 仍藏在标签里，选哪个由 readOrgLayout() 读 checked 态。 -->
             <div class="field">
-                <label>排列方式</label>
+                <label title="决定图片怎样分行 / 分列">排列方式</label>
                 <div class="org-ctrl">
                     <div class="seg seg-icons" id="orgLayoutSeg">
                         <label class="seg-item is-on" id="segOrgGridRow" title="网格·按行：每行排满后换行">
@@ -115,7 +128,7 @@ BJ1023213B</textarea>
             <!-- v8.50: 版面顺序 —— ← 从右到左 / → 从左到右（默认 →，与旧版一致）。
                  单列版式只有一列，方向不起作用 ⇒ syncOrgUI() 把整组置灰（.is-disabled + 行内双保险）。 -->
             <div class="field">
-                <label>顺序</label>
+                <label title="同一排 / 同一列内的排列方向；单列时不起作用">顺序</label>
                 <div class="org-ctrl">
                     <div class="seg seg-icons" id="orgDirSeg">
                         <label class="seg-item" id="segOrgRtl" title="从右到左">
@@ -133,17 +146,17 @@ BJ1023213B</textarea>
                  v8.50: 原「每行数量」更名「列数」（照 Illustrator 对话框）；网格·按列时显示「行数」，
                  单行 / 单列版式下不参与排版 ⇒ 标签、输入框、单位一起置灰并禁用输入（syncOrgUI 切换）。 -->
             <div class="field">
-                <label for="maxPerRow" id="orgCountLabel">列数</label>
+                <label for="maxPerRow" id="orgCountLabel" title="每行 / 每列放几张（1–20）；单行、单列时置灰">列数</label>
                 <div class="input-unit">
-                    <input id="maxPerRow" type="number" min="1" max="20" step="1" value="5">
+                    <input id="maxPerRow" type="number" min="1" max="20" step="1" value="5" title="每行 / 每列放几张（1–20）">
                     <span class="unit" id="orgCountUnit">列</span>
                 </div>
             </div>
             <!-- v3.1: 间距原来是 jsx 里写死的 5mm，现在可调。step 0.5 —— 2.5mm 是常见间距 -->
             <div class="field">
-                <label for="gap">图片间距</label>
+                <label for="gap" title="相邻图片的间距（0–50 mm）">图片间距</label>
                 <div class="input-unit">
-                    <input id="gap" type="number" min="0" max="50" step="0.5" value="5">
+                    <input id="gap" type="number" min="0" max="50" step="0.5" value="5" title="相邻图片的间距（0–50 mm）">
                     <span class="unit">mm</span>
                 </div>
             </div>
@@ -153,20 +166,26 @@ BJ1023213B</textarea>
                  选中整格铺 #eeeeee、字 #111。真 radio 仍留在标签里（键盘与语义不变），
                  只是不画出来；选哪个仍由 readMode() 读 uniW.checked 决定。 -->
             <div class="seg" id="uniSeg">
-                <label class="seg-item is-on" id="segH">
+                <label class="seg-item is-on" id="segH" title="统一高度：等比缩放到相同高度，不变形">
                     <input id="uniH" type="radio" name="uniMode" checked><span>统一高度</span>
                 </label>
-                <label class="seg-item" id="segW">
+                <label class="seg-item" id="segW" title="统一宽度：等比缩放到相同宽度，不变形">
                     <input id="uniW" type="radio" name="uniMode"><span>统一宽度</span>
                 </label>
                 <!-- v8.51: 第三档「不改宽高」—— 不缩放，按原尺寸直接按版面排 -->
-                <label class="seg-item" id="segNone">
+                <label class="seg-item" id="segNone" title="不改宽高：保持原尺寸，不缩放">
                     <input id="uniNone" type="radio" name="uniMode"><span>不改宽高</span>
                 </label>
             </div>
-            <p class="hint-line">把选中的图片统一成相同高度或宽度（或选「不改宽高」保持原尺寸），再按排列方式、列数和间距等距排列（等比缩放不变形）。</p>
-            <p class="hint-line">参考线会跟着离它最近的那张图片一起移动；参考线需先解锁（视图 &gt; 参考线 &gt; 锁定参考线）才能被选中。</p>
-            <p id="statusOrganize" class="status">就绪。</p>
+            <!-- v8.62: 常驻说明改为默认折叠的 <details>；大按钮不带 title，悬停备注挂在控件上
+                 v8.63: 箭头移到「说明」右侧（用印前检查同款 SVG 折线箭头，展开旋转 90°）；文案精简、编号、分行 -->
+            <details class="hint-fold">
+                <summary>说明<svg class="hint-arrow" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3,1 7,5 3,9"/></svg></summary>
+                <p class="hint-line">1、统一高度 / 宽度（或「不改宽高」保持原尺寸），等比缩放不变形。</p>
+                <p class="hint-line">2、按排列方式、列数、间距等距排列。</p>
+                <p class="hint-line">3、参考线跟随最近图片移动；需解锁「视图 &gt; 参考线 &gt; 锁定参考线」才能选中。</p>
+            </details>
+            <p id="statusOrganize" class="status"></p>
             <button class="panel-action" id="btnOrganize" onclick="organizeImages()">整理图片</button>
         </section>
 
@@ -258,7 +277,7 @@ BJ1023213B</textarea>
                 <label class="check-row"><input id="swapOutlineText" type="checkbox" checked><span>文字转曲</span></label>
                 <label class="check-row"><input id="swapEmbedImages" type="checkbox" checked><span>图片嵌入</span></label>
             </div>
-            <p id="statusSwap" class="status">就绪。</p>
+            <p id="statusSwap" class="status"></p>
             <button class="panel-action" id="btnSwap" onclick="swapObjects()">交换位置</button>
         </section>
 
@@ -266,8 +285,14 @@ BJ1023213B</textarea>
              做法照印前检查 v12.75 那张卡：运行时生成临时动作走 ai_plugin_expand，
              因为 JSX 没有 expand 接口、Expand3 又会弹模态框。 -->
         <section class="pane pane-off" id="paneExpand">
-            <p class="hint-line">只扩「填充 + 描边」，不碰投影/发光这类活效果；扩展不可撤销，先存盘。</p>
-            <p id="statusExpand" class="status">就绪。</p>
+            <!-- v8.62: 常驻说明改默认折叠 <details>；两颗大按钮不带悬停备注
+                 v8.63: 箭头移到「说明」右侧（印前检查同款 SVG），文案精简编号分行 -->
+            <details class="hint-fold">
+                <summary>说明<svg class="hint-arrow" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3,1 7,5 3,9"/></svg></summary>
+                <p class="hint-line">1、只扩「填充 + 描边」，不碰投影 / 发光等活效果。</p>
+                <p class="hint-line">2、扩展不可撤销，操作前先存盘。</p>
+            </details>
+            <p id="statusExpand" class="status"></p>
             <div class="btn-duo">
                 <button class="panel-action btn-2nd" id="btnExpandSel" onclick="askExpand('sel')">扩展选中</button>
                 <button class="panel-action btn-danger" id="btnExpandAll" onclick="askExpand('all')">扩展全部</button>
@@ -291,22 +316,22 @@ BJ1023213B</textarea>
                 <a class="cmc-refresh" id="cmcRefresh" title="重新统计，不修改文件">重新检测 ↻</a>
             </div>
             <div class="cmc-nums">
-                <div class="cmc-num is-warn" id="cmcFramesBox"><b id="nMaskFrames">–</b><span>多余外框</span></div>
-                <div class="cmc-num is-blue" id="cmcCropsBox"><b id="nMaskCrops">–</b><span>真实裁切</span></div>
-                <div class="cmc-num is-dim" id="cmcBigBox"><b id="nMaskBig">–</b><span>空大框</span></div>
+                <div class="cmc-num is-warn" id="cmcFramesBox" title="什么都没裁到的外框，会被清除"><b id="nMaskFrames">–</b><span>多余外框</span></div>
+                <div class="cmc-num is-blue" id="cmcCropsBox" title="真正裁到内容的蒙版，会保留"><b id="nMaskCrops">–</b><span>真实裁切</span></div>
+                <div class="cmc-num is-dim" id="cmcBigBox" title="无填色无描边的矩形空框"><b id="nMaskBig">–</b><span>空大框</span></div>
             </div>
-            <label class="block-label">范围<span class="label-note">按所选范围重新检测</span></label>
+            <label class="block-label" title="检测范围：整个文档 / 选中对象">范围<span class="label-note">按所选范围重新检测</span></label>
             <div class="seg" id="maskScopeSeg">
-                <label class="seg-item is-on" id="segMaskDoc">
+                <label class="seg-item is-on" id="segMaskDoc" title="检测整个文档">
                     <input type="radio" name="maskScope" id="maskDoc" checked><span>整个文档</span>
                 </label>
-                <label class="seg-item" id="segMaskSel">
+                <label class="seg-item" id="segMaskSel" title="只检测选中对象；未选中时按整个文档">
                     <input type="radio" name="maskScope" id="maskSel"><span id="maskSelTxt">选中对象</span>
                 </label>
             </div>
             <div class="check-inline">
-                <label class="check-row"><input id="cmcUngroup" type="checkbox" checked><span>取消编组</span></label>
-                <label class="check-row"><input id="cmcBig" type="checkbox" checked><span>删无填色大框</span></label>
+                <label class="check-row" title="清除外框后拆开剩余编组，方便直接点选主体"><input id="cmcUngroup" type="checkbox" checked><span>取消编组</span></label>
+                <label class="check-row" title="删掉无填色、无描边的矩形空框（常见于大框套小图）"><input id="cmcBig" type="checkbox" checked><span>删无填色大框</span></label>
             </div>
             <div class="check-inline">
                 <label class="check-row" title="处理前临时解开锁定的对象，处理完再锁回去"><input id="cmcUnlock" type="checkbox" checked><span>临时解锁</span></label>
@@ -317,17 +342,26 @@ BJ1023213B</textarea>
                 <label class="check-row" title="只在「全部释放」时生效：释放后把原来的蒙版路径一并删掉"><input id="cmcDelete" type="checkbox" checked><span>删蒙版路径</span></label>
             </div>
             <div class="field">
-                <label for="maskTol">容差</label>
+                <label for="maskTol" title="内容超出外框不到此距离，也算没裁到（pt）">容差</label>
                 <div class="input-unit">
-                    <input id="maskTol" type="number" min="0" max="100" step="0.1" value="0.5">
+                    <input id="maskTol" type="number" min="0" max="100" step="0.1" value="0.5" title="内容超出外框不到此距离，也算没裁到（pt）">
                     <span class="unit">pt</span>
                 </div>
             </div>
-            <p class="hint-line">改过名字的编组、带不透明度或混合模式的编组始终保留；判断不出的形状（文字蒙版等）一律保留。</p>
-            <p id="statusMask" class="status">就绪。</p>
+            <!-- v8.62: 常驻规则说明恢复为默认折叠 <details>；内容区控件保留/补充悬停备注，底部大按钮不带 title
+                 v8.63: 箭头移到「说明」右侧（印前检查同款 SVG），文案精简编号分行 -->
+            <details class="hint-fold">
+                <summary>说明<svg class="hint-arrow" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3,1 7,5 3,9"/></svg></summary>
+                <p class="hint-line">1、改过名字的编组：保留。</p>
+                <p class="hint-line">2、带不透明度 / 混合模式的编组：保留。</p>
+                <p class="hint-line">3、判断不出的形状（文字蒙版等）：保留。</p>
+            </details>
+            <p id="statusMask" class="status"></p>
             <!-- v8.0: 去掉「方式」分段；底部直接放两个按钮：全部释放 / 清除多余外框（各带数字，点哪个走哪个）
                  v8.1: 两颗按钮整体对调 —— 上面「全部释放」、下面「清除多余外框」
-                 v8.2: 颜色对调 —— 上「全部释放」灰(btn-2nd)，下「清除多余外框」红(btn-danger)；文案统一成「动词 + 数量 + 名词」 -->
+                 v8.2: 颜色对调 —— 上「全部释放」灰(btn-2nd)，下「清除多余外框」红(btn-danger)；文案统一成「动词 + 数量 + 名词」
+                 v8.61: 页底保留规则说明改为按钮悬停 title
+                 v8.62: 撤销大按钮悬停 title，说明改为默认折叠 <details> -->
             <div class="btn-duo">
                 <button class="panel-action btn-2nd" id="btnMaskAll" onclick="maskRunClick('all')">全部释放蒙版</button>
                 <button class="panel-action btn-danger" id="btnMask" onclick="maskRunClick('frames')">清除多余外框</button>
@@ -389,7 +423,7 @@ BJ1023213B</textarea>
             </div>
             <!-- v7.8.2/v8.42: 整版底框单独一行，右侧「外扩 [3] mm」贴右对齐 -->
             <div class="check-inline bk-opt">
-                <label class="check-row" title="每个画板先铺一块 C10（浅青）矩形垫底，压在所有块最下面"><input id="bookBase" type="checkbox"><span>整版底框（C10）</span></label>
+                <label class="check-row" title="每个画板先铺一块 C10（浅青）矩形垫底，压在所有块最下面"><input id="bookBase" type="checkbox"><span>整版底框</span></label>
                 <div class="bk-opt-num">
                     <span class="bk-opt-label" title="底框上下左右各外扩的毫米数；0 = 正好同画板">外扩</span>
                     <div class="input-unit bk-pad">
@@ -409,7 +443,7 @@ BJ1023213B</textarea>
                     </div>
                 </div>
             </div>
-            <p id="statusBook" class="status">就绪。</p>
+            <p id="statusBook" class="status"></p>
             <button class="panel-action" id="btnBook" onclick="bookRun()">生成书本画板</button>
         </section>
         </div><!-- /.panes -->
@@ -1534,10 +1568,11 @@ BJ1023213B</textarea>
         function maskNums(r) {
             var ids = ["nMaskFrames", "nMaskCrops", "nMaskBig"];
             var boxes = ["cmcFramesBox", "cmcCropsBox", "cmcBigBox"];
+            var defaultTitles = ["什么都没裁到的外框，会被清除", "真正裁到内容的蒙版，会保留", "无填色无描边的矩形空框"];
             var i;
             for (i = 0; i < 3; i++) {
                 maskEl(ids[i]).textContent = "–";
-                maskEl(boxes[i]).title = "";
+                maskEl(boxes[i]).title = defaultTitles[i];
             }
             maskUpdateButton();
             if (!r) return;
@@ -1573,13 +1608,11 @@ BJ1023213B</textarea>
                 bF.className = "panel-action btn-danger";
                 n = r ? maskCounts(r).frames + (maskEl("cmcBig").checked ? maskCounts(r).big : 0) : 0;
                 bF.textContent = r ? (n ? "清除 " + n + " 个多余外框" : "没有多余外框") : "清除多余外框";
-                bF.title = "真实裁切会保留 · Ctrl/Cmd+Z 可撤销";
             }
             if (bA && maskArmMode !== "all") {
                 bA.className = "panel-action btn-2nd";
                 n = r ? maskCounts(r).all : 0;
                 bA.textContent = r ? (n ? "全部释放 " + n + " 个蒙版" : "没有可释放的蒙版") : "全部释放蒙版";
-                bA.title = "⚠ 会露出被裁掉的内容 · Ctrl/Cmd+Z 可撤销";
             }
         }
 
@@ -1671,9 +1704,6 @@ BJ1023213B</textarea>
                 maskArmMode = mode;
                 b.className = "panel-action " + (mode === "all" ? "btn-2nd" : "btn-danger") + " is-confirm";
                 b.textContent = "再点一次确认";
-                b.title = mode === "all"
-                    ? "会露出被裁掉的内容 · Ctrl/Cmd+Z 可撤销"
-                    : "会处理整个文档 · Ctrl/Cmd+Z 可撤销";
                 maskArmTimer = setTimeout(function () { maskArmTimer = 0; maskCancelArm(); }, 3000);
                 return;
             }

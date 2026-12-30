@@ -4,6 +4,10 @@
 # Windows 批处理必须 CRLF —— 否则 cmd 解析可能出错（checkout 时自动转回）
 *.bat text eol=crlf
 
+# macOS 双击脚本必须保持 LF（不被换行转换破坏 shebang）
+*.command -text
+*.sh -text
+
 # 二进制
 *.png binary
 *.jpg binary

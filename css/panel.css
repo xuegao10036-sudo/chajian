@@ -64,6 +64,22 @@
    2026-12-24 (v8.53): 样式未变（整理图片页标签「版面」→「排列方式」、「版面顺序」→「顺序」；76px 标签列宽放得下 4 个字）。
    2026-12-25 (v8.54): 样式未变（整理图片排序按画布位置：JSX 排序判定调整，本页无 UI 变化）。
    2026-12-29 (v8.55): 样式未变（换位置「基准」改 左侧 / 右侧 / 较小 三档，沿用 .seg 规则；去掉「第一个」）。
+   2026-12-30 (v8.56): 七页状态行初值清空（去掉「就绪。」），新增 `.status:empty { display: none }` 空时不占位。
+   2026-12-30 (v8.57): 去掉按钮选中后的蓝色焦点描边（v8.3 的 :focus-visible / :focus-within 蓝圈取消，
+     按钮 / 分段项 / 9 宫格 / 页签统一 outline: none）。
+   2026-12-30 (v8.58): 样式未变（书本画板选项「整版底框（C10）」→「整版底框」，纯文案）。
+   2026-12-30 (v8.59): 样式未变（物流码 JSX 黑条填色修正，修首次生成白条）。
+   2026-12-30 (v8.60): 样式未变（物流码 JSX 文字居中加固）。
+   2026-12-30 (v8.61): 去掉 `.hint-line` 长说明样式（整理图片两行、扩展一行、剪切蒙版一行），
+     面板去掉这四个常驻说明段落，文案改到操作按钮的悬停 title 里。
+   2026-12-30 (v8.62): 新增 `.hint-fold` 默认折叠说明组件（summary「说明」+ 展开后的 .hint-line 原文，
+     无默认 open）；撤销 v8.61 把说明挂到底部大按钮的做法，悬停 title 改挂在内容区控件上。
+   2026-12-30 (v8.63): `.hint-fold` 箭头改为文案右侧的印前检查同款 SVG 折线箭头（展开旋转 90°）；
+     说明文案精简为编号分行；`.hint-line` 行距 4→3px。
+   2026-12-30 (v8.64): 复选框未勾选改无描边纯灰底 #323236（悬停 #424247），勾选蓝底白勾
+     （内联 SVG 勾）；主面板与设置弹层统一 appearance:none，无焦点描边。
+   2026-12-30 (v8.65): 单选框（分段控件）未选中底色统一改方案 B 无描边纯灰底 #323236
+     （悬停底色 #424247，未选中字色不变），选中仍为 #eeeeee 底 + #111 字；全部分段控件统一。
    注: 本文件为两个面板共用, 底色与字号的变化整理图片-ZW 也会一并生效(有意统一)。 */
 html, body {
     margin: 0;
@@ -260,12 +276,44 @@ textarea {
     min-height: 24px;
     margin: 4px 0;
 }
-/* 2026-09-11 (v2.4): 复选框对齐印前检查(14×14)。v3.0: accent 红 #d33 → 蓝 #1a73e8(跟随印前 v11.3); 尺寸仍 14×14 */
-.check-row input[type="checkbox"] {
+/* 2026-09-11 (v2.4): 复选框对齐印前检查(14×14)。v3.0: accent 红 #d33 → 蓝 #1a73e8(跟随印前 v11.3); 尺寸仍 14×14
+   v8.64: 未勾选改无描边纯灰底 #323236（选中蓝底白勾），主面板与设置弹层统一；旧原生白底由 appearance:none 接管 */
+.check-row input[type="checkbox"],
+.set-check input[type="checkbox"] {
+    -webkit-appearance: none;
+    appearance: none;
     width: 14px;
     height: 14px;
-    accent-color: #1a73e8;
+    margin: 0;
+    padding: 0;
+    flex: 0 0 14px;
+    border: none;
+    border-radius: 3px;
+    background-color: #323236;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: 11px 11px;
     cursor: pointer;
+    outline: none;
+}
+.check-row input[type="checkbox"]:hover,
+.set-check input[type="checkbox"]:hover {
+    background-color: #424247;
+}
+.check-row input[type="checkbox"]:checked,
+.set-check input[type="checkbox"]:checked {
+    background-color: #1a73e8;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.2 6.2 4.9 8.8 9.8 3.2' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+.check-row input[type="checkbox"]:checked:hover,
+.set-check input[type="checkbox"]:checked:hover {
+    background-color: #1a73e8;
+}
+.check-row input[type="checkbox"]:focus,
+.check-row input[type="checkbox"]:focus-visible,
+.set-check input[type="checkbox"]:focus,
+.set-check input[type="checkbox"]:focus-visible {
+    outline: none;
 }
 /* v7.8: 选项在当前方式下不起作用时置灰（v8.0 起「方式」分段删掉、改双按钮，「删蒙版路径」不再置灰，
    该规则随之删除） */
@@ -291,9 +339,10 @@ textarea {
    选中态随后按印前 v12.90 的 C 版改成反白（见下面 .seg-item.is-on 的注释）。
    槽底托底、**无描边**；v5.6 那版「1px #4a4a4a 描边方框 + 格间 1px 竖线 + 选中铺 #eeeeee 反白」
    整体退役 —— 竖线规则随之删除：选中胶囊自己的边界就是分隔（与 iOS 分段同构）。
-   ⚠ 槽色是**从雪糕给的参考截图里按像素统计取样**的（那图就是「对话 / 工作」那组分段，纯黑底）：
-     底色 #000 / 槽 #1a1a1a / 未选字 #b2b2b2。整图 21590 像素，主色就这几个，不是估的。
-     槽对黑底只有约 1.34:1 —— 这是参考图本来的观感，别"顺手调亮"。
+   ⚠ 槽色初版是**从雪糕给的参考截图里按像素统计取样**的（那图就是「对话 / 工作」那组分段，纯黑底）：
+     底色 #000 / 槽 #1a1a1a / 未选字 #b2b2b2。
+   v8.65: 雪糕要求单选框未选中统一用方案 B 纯灰底 ⇒ 槽色 #1a1a1a → #323236（与复选框未勾选同色），
+     未选中悬停底色 #424247，文字配色与选中态不变。
    ⚠ 格高 26px（v6.9.1，见 .seg-item）：槽不留内缩、选中胶囊与槽等高 ⇒ 分段总高就是 26px。
    ⚠ 字号仍取 14px（本面板正文档，印前是 12px 因为那里正文就是 12px），内距 9px 不动：
      这里标签是四个汉字，6px 会贴边。 */
@@ -302,7 +351,7 @@ textarea {
     align-items: center;
     margin: 8px 0;
     padding: 0;
-    background: #1a1a1a;
+    background: #323236;
     border: none;
     border-radius: 999px;
     overflow: hidden;
@@ -327,6 +376,7 @@ textarea {
 }
 .seg-item:hover {
     color: #d6d6d6;
+    background: #424247;
 }
 /* 真 radio 藏在标签里 —— 键盘/盲文语义仍在，只是不画那 14×14 的圆点 */
 .seg-item input[type="radio"] {
@@ -343,8 +393,7 @@ textarea {
 /* 选中：胶囊铺 #eeeeee（本面板最亮的白灰）+ 深字 #111 —— 与印前检查 v12.90 的 C 版一致。
    v12.90 是"四版同屏比对后改选 C 版"：形状仍胶囊、几何不动，只把选中态换回"白底深字"，
    中间档（比槽亮一档的灰胶囊）退役。这里照同一版走。
-   ⚠ 槽色仍用雪糕给的参考图取样值 #1a1a1a（不是印前的 #333）—— 本页底色是纯黑 #000，
-     印前那 #333 是配卡片 #1b1b1b 定的，搬过来会发闷。要跟印前完全同值就说一声。
+   ⚠ 槽色 v8.65 起用方案 B 纯灰 #323236（与复选框未勾选同色）；早先参考图取样值 #1a1a1a 已按用户要求替换。
    ⚠ :hover 必须同色，否则停在已选项上会闪（v5.6 就踩过）。 */
 .seg-item.is-on {
     color: #111;
@@ -414,7 +463,6 @@ textarea {
     background: transparent;
 }
 .ref-cell:hover .ref-dot { border-color: #d6d6d6; }
-.ref-cell:focus-within { outline: 1px solid #8a8a8a; outline-offset: -2px; }
 .ref-cell.is-on .ref-dot {
     border-color: #eeeeee;
     background: #eeeeee;
@@ -434,13 +482,6 @@ textarea {
     clip: rect(0 0 0 0);
     opacity: 0;
     pointer-events: none;
-}
-/* v3.5: 参考线说明。比正文小一号、更灰，跟前面的操作说明区分开 */
-.hint-line {
-    font-size: 11px;
-    color: #8a8a8a;
-    line-height: 1.6;
-    margin: -6px 0 12px;
 }
 .panel-action {
     margin-top: 10px;
@@ -525,7 +566,57 @@ button:hover {
     white-space: pre-line; /* v5.4: 让 runner 拼进去的 \n 真的换行(字体单独一行) */
 }
 /* 2026-09-11 (v1.8): "已生成 N 个条码"里的数字——默认跟随正文色, N>0 时由 runner.js 追加 .is-hit 变黄。
-   (v1.7 加的"状态行为空时不占位"那条规则已随初值恢复而移除) */
+   v8.56: 状态行初值改为空（不再写「就绪。」），空时不占位；有结果/进行中文字时自动显示。 */
+.status:empty {
+    display: none;
+}
+/* ===== v8.62: 页内长说明改为默认折叠的「说明」=====
+   默认不带 open；展开后显示原说明原文。summary 不要任何焦点描边（沿用 v8.57 口径）。
+   v8.63: 箭头移到「说明」文字右侧，形状改用印前检查同款 SVG（viewBox 0 0 10 10，
+   折线 3,1 7,5 3,9，9px，展开旋转 90°）；旧字符箭头 ::before / ::after 撤销。 */
+.hint-fold {
+    margin: 10px 0 0;
+    color: #8a8a8a;
+    font-size: 12px;
+    line-height: 1.6;
+}
+.hint-fold > summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    color: #9a9a9a;
+    font-size: 12px;
+    line-height: 1.5;
+    list-style: none;
+    user-select: none;
+}
+.hint-fold > summary::-webkit-details-marker {
+    display: none;
+}
+.hint-fold > summary .hint-arrow {
+    width: 9px;
+    height: 9px;
+    flex: 0 0 auto;
+    pointer-events: none;
+    transition: transform .12s;
+}
+.hint-fold[open] > summary .hint-arrow {
+    transform: rotate(90deg);
+}
+.hint-fold > summary:hover {
+    color: #eeeeee;
+}
+.hint-fold > summary:focus,
+.hint-fold > summary:focus-visible {
+    outline: none;
+}
+.hint-fold .hint-line {
+    margin: 3px 0 0;
+    color: #8a8a8a;
+    font-size: 12px;
+    line-height: 1.6;
+}
 .status-num {
     color: inherit;
 }
@@ -605,7 +696,7 @@ textarea::-webkit-scrollbar-thumb {
 
 /* ===== v4.8 (2026-12-02): 方案 B+C =====
    C: 整理页正文 12→14px、按钮 13→15px, 三页字号一致。
-      .hint-line 是辅助文字, 保留比正文小一档(11→12px), 层次不乱。
+      v8.61 曾把页内长说明改为按钮悬停 title；v8.62 恢复为默认折叠的 .hint-fold。
    B: 两个条码页曾补 .code-hint 规则说明 —— v5.0 按雪糕要求已整条删除。 */
 #paneOrganize .field label,
 #paneOrganize .input-unit .unit,
@@ -616,13 +707,6 @@ textarea::-webkit-scrollbar-thumb {
 }
 #paneOrganize .panel-action {
     font-size: 15px;
-}
-#paneOrganize .hint-line {
-    margin: 8px 0 0;
-    font-size: 12px;
-}
-#paneOrganize .hint-line + .hint-line {
-    margin-top: 4px;
 }
 
 /* ===== v8.50 (2026-12-24): 整理图片页 版面 / 版面顺序 —— 照 Illustrator「重新排列所有画板」对话框 =====
@@ -656,24 +740,20 @@ textarea::-webkit-scrollbar-thumb {
     cursor: default;        /* 单行 / 单列版式下数字框禁用，不给输入手型 */
 }
 /* ===== v5.7 (2026-12-08): 换位置页字号跟另三页同档 =====
-   正文 / 复选框 / 参考点标签 14px，按钮 15px，辅助说明 12px —— 与 v4.8 的口径一致。 */
+   正文 / 复选框 / 参考点标签 14px，按钮 15px —— 与 v4.8 的口径一致。 */
 #paneSwap .block-label,
 #paneSwap .check-row,
-#paneSwap p:not(.hint-line),
+#paneSwap p,
 #paneSwap .status {
     font-size: 14px;
 }
 #paneSwap .panel-action {
     font-size: 15px;
 }
-#paneSwap .hint-line {
-    font-size: 12px;
-}
-/* v5.8: 扩展页 —— 状态行 / 说明 / 按钮与另四页同档 */
+/* v5.8: 扩展页 —— 状态行 / 按钮与另四页同档（v8.62 说明恢复为默认折叠 .hint-fold，大按钮不带 title） */
 #paneExpand .status {
     font-size: 14px;
 }
-#paneExpand .hint-line,
 #paneExpand .confirm-text {
     font-size: 12px;
 }
@@ -760,7 +840,8 @@ input[type="number"]::-webkit-outer-spin-button {
     width: 14px;
     height: 14px;
     margin: 0;
-    accent-color: #1a73e8;   /* v7.8: 白灰 #e6e6e6 → 与主面板复选框同款蓝 */
+    /* v7.8: 白灰 #e6e6e6 → 与主面板复选框同款蓝；v8.64 起复选框外观由 .set-check input[type="checkbox"] 统一接管 */
+    accent-color: #1a73e8;
 }
 /* v6.1.1: 圆点抓手 —— 照印前检查的 .grip（2×3 的点阵，按住上下拖） */
 .set-grip {
@@ -863,7 +944,7 @@ input[type="number"]::-webkit-outer-spin-button {
     white-space: nowrap;
 }
 /* v7.8: 剪切蒙版页字号补齐到与其它六页同档 —— v7.0 移植时漏了这一组，
-   整页标签/复选/状态/容差/单位还停在 12px、按钮 13px、说明 11px（其它页是 14/15/12px）。
+   整页标签/复选/状态/容差/单位还停在 12px、按钮 13px（其它页是 14/15px）。
    14px 下三行复选框宽度约 194/180/208px，内容区约 262px，放得下。 */
 #paneMask .block-label,
 #paneMask .field label,
@@ -876,16 +957,12 @@ input[type="number"]::-webkit-outer-spin-button {
 #paneMask .panel-action {
     font-size: 15px;
 }
-#paneMask .hint-line {
-    font-size: 12px;
-}
 /* 本页纵向节奏：标题贴近自己的控件、与上一组拉开（同 #paneSwap 的做法） */
 #paneMask .block-label { margin: 14px 0 4px; }
 #paneMask .block-label:first-of-type { margin-top: 14px; }
 #paneMask .seg { margin: 0 0 6px; }
 #paneMask .check-inline { margin: 2px 0; }
 #paneMask .field { margin: 10px 0 0; }
-#paneMask .hint-line { margin: 8px 0 0; }
 /* 二次确认态：按钮转印前那支黄 + 深字，比红色「危险」轻一档（只是问一句，不是警告） */
 .panel-action.is-confirm {
     background: #e8b93e;
@@ -991,21 +1068,20 @@ input[type="number"]::-webkit-outer-spin-button {
 }
 
 /* ============================================================
-   v8.3: 键盘焦点可见（:focus-visible）
-   —— 只给键盘聚焦画焦点圈，鼠标点击不出圈，不影响现有配色。
-   用面板信息蓝 #62a8ff，与输入框 focus 描边 / 提示色同源。
+   v8.57: 去掉按钮选中后的边缘焦点描边
+   —— v8.3 的蓝色 :focus-visible / :focus-within 焦点圈全部取消，
+   分段按钮、9 宫格、页签、胶囊按钮、设置按钮点选后都不再出现蓝边。
    ============================================================ */
+button:focus,
+button:focus-visible,
 .tab:focus-visible,
 .tab-set:focus-visible,
 .panel-action:focus-visible,
 .set-btn:focus-visible,
-.seg-item:focus-within {
-    outline: 2px solid #62a8ff;
-    outline-offset: 2px;
-}
-.seg-item:focus-within {
-    outline-offset: -2px;    /* 分段控件在槽内，焦点圈往里收，不顶出胶囊槽 */
+.seg-item:focus-within,
+.ref-cell:focus-within {
+    outline: none;
 }
 .set-modal:focus {
-    outline: none;           /* 弹层容器只接收焦点，不画圈；内部按钮各自走 focus-visible */
+    outline: none;           /* 弹层容器只接收焦点，不画圈 */
 }

@@ -50,6 +50,7 @@
 
   v8.44 (2026-12-21)：文案统一 —— 结果文案里「N 处标注」改说「N 处尺寸标注」，
     「C10 底框」改说「整版底框（C10）」，与面板选项名保持一致。
+  v8.58 (2026-12-30)：按用户要求「整版底框（C10）」去掉「（C10）」，面板选项名与结果文案都改说「整版底框」。
 
   ⚠ 路径转参考线：PathItem.guides = true 是官方可写属性；转成参考线后不可打印。
     逐块单独创建、不编组 —— 编组里的路径设 guides 在部分版本上不生效。
@@ -495,7 +496,7 @@ function ZW_bookArtboardRun(panelCfg) {
                 ? ("已生成 1 个画板（" + fmtNum(boards[0].totalW) + " × " + fmtNum(coverH) + " mm）。")
                 : ("已生成 " + boards.length + " 个画板（每版 " + (madeCount / boards.length) + " 块色块，书脊 " + spineListText() + " mm）。"));
         if (annotate && noteCount > 0) txt += " 已加 " + noteCount + " 处尺寸标注。";
-        if (baseRect && baseCount > 0) txt += " 已加 " + baseCount + " 个整版底框（C10）。";
+        if (baseRect && baseCount > 0) txt += " 已加 " + baseCount + " 个整版底框。";
         if (isNew && bleedMm > 0) {
             if (bleedApplied) txt += " 新文档出血已设为 " + fmtNum(bleedMm) + "mm。";
             else txt += "（当前 Illustrator 不支持新建文档预设出血，出血未设置。）";

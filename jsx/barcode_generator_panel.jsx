@@ -1,5 +1,7 @@
 ﻿#target illustrator
 // v8.49: 物流码字体名内存表缓存（仅字体总数变化时重建）
+// v8.59: 物流码黑条复合路径填色修正（fillColor / filled / stroked / closed 设在子 pathItems 上）
+// v8.60: 物流码文字居中加固（justification 重试 + 按 geometricBounds 平移居中）
 var __ZW_LOG_FONT_TABLE = { total: -1, items: null };
 
 function ZW_barcodeGeneratorRun(panelCfg) {
@@ -421,6 +423,7 @@ function ZW_barcodeGeneratorRun(panelCfg) {
             try {
                 var cpX = x;
                 var cpBlack = true;
+                var firstBarPath = null;
                 for (var k = 0; k < modules.length; k++) {
                     var cw = modules[k] * moduleW;
                     if (cpBlack) {
@@ -431,13 +434,20 @@ function ZW_barcodeGeneratorRun(panelCfg) {
                             [cpX + cw, barTopY - barH],
                             [cpX, barTopY - barH]
                         ]);
+                        // v8.59: 复合路径的填色 / 描边 / 闭合要设在子 path 上。
+                        // Illustrator 的 CompoundPathItem 没有 fillColor 属性；v8.49 把
+                        // fillColor 设在 cpBars 上无效，新路径会继承当前默认填色（白色），
+                        // 第一次生成就是白条；手动改黑后默认填色变黑，后面才跟着变黑。
+                        sp.closed = true;
+                        sp.filled = true;
+                        sp.stroked = false;
+                        sp.fillColor = black;
+                        if (!firstBarPath) firstBarPath = sp;
                     }
                     cpX += cw;
                     cpBlack = !cpBlack;
                 }
-                cpBars.filled = true;
-                cpBars.stroked = false;
-                cpBars.fillColor = black;
+                if (!firstBarPath) throw new Error("no bar paths");
                 barsDrawn = true;
             } catch (eBarCp) { barsDrawn = false; }
             if (!barsDrawn) {
@@ -470,9 +480,10 @@ function ZW_barcodeGeneratorRun(panelCfg) {
         // 文字
         // -----------------------------
         var textBaselineY = startY - labelH + mm(1.5) - contentShiftY;
+        var textCenterX = startX + labelW / 2;
 
         var textFrame = group.textFrames.pointText([
-            startX + labelW / 2,
+            textCenterX,
             textBaselineY
         ]);
 
@@ -488,10 +499,27 @@ function ZW_barcodeGeneratorRun(panelCfg) {
             fontNotApplied++;
         }
 
+        // v8.60: 文字居中加固。
+        // 原先只写一次 paragraphs[0].paragraphAttributes.justification，抛错被静默吞掉；
+        // AI 连续生成多张时 setter 偶尔抛 PARM，那一张就保持默认左对齐——锚点在标签中心，
+        // 整行文字便从中心开始往右排（截图里第 2、3 张文案明显偏右）。
+        // ① 改用 textRange.paragraphAttributes 重试 3 次；
+        // ② 再按实际 geometricBounds 把文字包围盒中心平移到标签中心，双保险。
+        for (var jTry = 0; jTry < 3; jTry++) {
+            try {
+                textFrame.textRange.paragraphAttributes.justification = Justification.CENTER;
+                break;
+            } catch (eJust) {}
+        }
         try {
-            textFrame.paragraphs[0].paragraphAttributes.justification =
-                Justification.CENTER;
-        } catch (eJust) {}
+            var textBounds = textFrame.geometricBounds;
+            if (textBounds && textBounds.length >= 4) {
+                var centerDx = textCenterX - (textBounds[0] + textBounds[2]) / 2;
+                if (centerDx === centerDx && centerDx !== 0) {
+                    textFrame.translate(centerDx, 0);
+                }
+            }
+        } catch (eCenter) {}
 
         // 文字转曲
         if (outlineText) {
